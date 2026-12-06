@@ -1,5 +1,7 @@
 # Maczee
 
+Did macOS just got better? Let's see!
+
 A lightweight taskbar for macOS, written in C++ with its own UI framework. It is [Winzee](https://github.com/riozebratubo/winzee)'s taskbar, brought to the Mac.
 
 Maczee draws a bar along an edge of every screen, with a button for each window, pinned apps, an apps menu and a clock. It's a single app that only uses public macOS APIs: nothing is injected into other apps or the system. While it runs, it keeps the Dock out of sight by auto-hiding it with a long delay, and it puts your Dock back exactly as it was when you exit or uninstall Maczee.
@@ -13,17 +15,18 @@ Get it here: https://github.com/riozebratubo/maczee/releases/download/0.9.0/Macz
 ## Features
 
 **The bar**
-- Top, bottom, left, right or floating (a free bar you drag anywhere on the main screen)
-- A bar on every screen or on the main one only, each bar showing its own screen's windows or every window
+- Top, bottom, left, right or floating
+- A bar on every screen or on the main one only, shared buttons or per-monitor
 - Keeps windows off the bar: macOS has no room reserved for a bar, so a window that's moved or zoomed over it is moved back off it
 - Size from 50 % to 250 %, plus its own thickness, button widths and icon sizes
 
 **Task buttons**
 - One button per window, with the app's icon and the window's title
-- Drag to reorder, and stack buttons by dropping one onto another
+- Smooth drag to reorder, and stack buttons by dropping one onto another
 - Each app keeps its place, remembered between runs
 - A menu for each window: pin, new window, minimize, close, hide the app, quit or force quit it
-- Middle click to close, Shift+click for a new instance, and markers for minimized windows
+- Middle click to close, Shift+click for a new instance
+- Markers for minimized windows
 - Animated buttons as windows open and close
 
 **Pinned apps**
