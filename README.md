@@ -8,7 +8,7 @@ Maczee draws a bar along an edge of every screen, with a button for each window,
 
 ## Download
 
-Get it here: https://github.com/riozebratubo/maczee/releases/download/0.9.0/Maczee-0.9.0.dmg.
+Get it here: https://github.com/riozebratubo/maczee/releases/download/0.9.3/Maczee-0.9.3.dmg.
 
 <!-- TODO: screenshot(s) here, e.g. ![Maczee](images/maczee.png) -->
 
