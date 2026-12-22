@@ -1,0 +1,115 @@
+// One permission on the settings window's Permissions page: its name, its
+// state (a coloured mark and a word), what Maczee does with it, how to give
+// it, and its buttons. The page (settings.dil) fills it in and acts on the
+// buttons: asked() for the main one, paneAsked() for "Open System Settings",
+// extraAsked() for a third when `extraText` is set.
+
+import "globals.dil"
+
+PermissionCard : Rectangle {
+    id: card
+
+    property string title: ""
+    // 0 not allowed, 1 allowed, 2 waiting (approval), 3 not used now.
+    property int    status: 0
+    property string what: ""     // what Maczee does with it
+    property string steps: ""    // how to give it
+    property string askText: ""  // the main button; "" none
+    property string extraText: "" // a third button; "" none
+
+    signal asked()
+    signal paneAsked()
+    signal extraAsked()
+
+    readonly property color stateColor: card.status == 1 ? "#30B34F"
+                                      : card.status == 3 ? Theme.labelSecondary
+                                      : "#E8900C"
+    readonly property string stateText: card.status == 1 ? qsTr("Allowed")
+                                       : card.status == 2 ? qsTr("Waiting for approval")
+                                       : card.status == 3 ? qsTr("Not in use")
+                                       : qsTr("Not allowed")
+
+    height: inner.height + 28
+    radius: 8
+    color: Theme.rowHover
+    border.width: 1
+    border.color: Theme.separator
+
+    Column {
+        id: inner
+        x: 16
+        y: 14
+        width: card.width - 32
+        spacing: 8
+
+        Item {
+            width: parent.width
+            height: Math.max(titleText.height, pill.height)
+            Text {
+                id: titleText
+                anchors.left: parent.left
+                anchors.right: pill.left
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                text: card.title
+                elide: Text.ElideRight
+                font.pixelSize: Cfg.fontPx + 2
+                font.weight: Font.DemiBold
+                color: Theme.label
+            }
+            // The state: a dot and its word.
+            Row {
+                id: pill
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                Rectangle {
+                    width: 10
+                    height: 10
+                    radius: 5
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: card.stateColor
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: card.stateText
+                    font.pixelSize: Cfg.fontPx
+                    font.weight: Font.DemiBold
+                    color: card.stateColor
+                }
+            }
+        }
+        Text {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: card.what
+            font.pixelSize: Cfg.fontPx
+            color: Theme.label
+        }
+        Text {
+            visible: card.status != 1 && card.steps != ""
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: card.steps
+            font.pixelSize: Cfg.fontPx - 1
+            color: Theme.labelSecondary
+        }
+        Row {
+            spacing: 10
+            Button {
+                visible: card.status != 1 && card.askText != ""
+                text: card.askText
+                onClicked: { card.asked() }
+            }
+            Button {
+                text: qsTr("Open System Settings")
+                onClicked: { card.paneAsked() }
+            }
+            Button {
+                visible: card.extraText != ""
+                text: card.extraText
+                onClicked: { card.extraAsked() }
+            }
+        }
+    }
+}

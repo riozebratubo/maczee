@@ -1,0 +1,9 @@
+{
+  "bundle_id": "br.com.maczee",
+  "category": "public.app-category.utilities",
+  "copyright": "© 2026 riozebratubo",
+  "agent": true,
+  "usage": {
+    "apple_events": "Maczee asks macOS' login window to restart, shut down or log out when you pick it in its power menu."
+  }
+}

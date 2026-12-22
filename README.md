@@ -2,7 +2,7 @@
 
 Did macOS just got better? Let's see!
 
-A lightweight taskbar for macOS, written in C++ with its own UI framework. It is [Winzee](https://github.com/riozebratubo/winzee)'s taskbar, brought to the Mac.
+A lightweight, open source taskbar for macOS, written in C++ with its own UI framework. It is [Winzee](https://github.com/riozebratubo/winzee)'s taskbar, brought to the Mac.
 
 Maczee draws a bar along an edge of every screen, with a button for each window, pinned apps, an apps menu and a clock. It's a single app that only uses public macOS APIs: nothing is injected into other apps or the system. While it runs, it keeps the Dock out of sight by auto-hiding it with a long delay, and it puts your Dock back exactly as it was when you exit or uninstall Maczee.
 
@@ -82,36 +82,63 @@ Maczee isn't notarized by Apple, so macOS may refuse to open it the first time. 
 
 Paths inside your home folder are saved so another user or Mac finds them in its own, so the file can be shared with others or carried across machines.
 
-## Licence
+## Built with
 
-Maczee is **free for personal use**. There are no ads, no trial period, no sign-up and no telemetry. Maczee never connects to the internet on its own, not even for update checks. Don't take my word for it: watch it with your firewall or any network monitor, or use AI tools on the Maczee binary to check any of those claims yourself.
-
-**At work**
-- Using Maczee at work or in an organisation isn't allowed yet. A commercial licence may come in the future.
-
-**You may**
-- use Maczee on as many computers of your own as you like;
-- decompile Maczee to analyse it;
-- copy it and share the unmodified app with anyone, as long as you don't charge for it.
-
-**You may not**
-- sell Maczee, or bundle it with something you sell, without permission;
-- modify or repackage the app, or hand it out under another name;
-- remove or change the About page or its third-party licence notices.
-
-**No warranty. This is important.** Maczee is provided "as is", without warranty of any kind. The author is not liable for lost data or any other damage that comes from using it.
-
-Copyright © 2026 riozebratubo. All rights reserved.
-
-## Third-party code
-
-Maczee is written in C++ on macOS' own APIs, with its own UI framework. These pieces of third-party code are built into it, and each keeps its own licence:
+Maczee is written in C++ on macOS' own APIs, with its UI built on [DIL](https://github.com/riozebratubo/dil), my own UI framework (MIT). These pieces of third-party code are built into it, and each keeps its own licence:
 
 - [SQLite](https://sqlite.org) (public domain), for the settings database
 - [stb_truetype](https://github.com/nothings/stb) (MIT or public domain), for font rendering
 - Unicode Character Database tables (Unicode License v3), for text handling
 
 The full licence texts are in **Settings → About**.
+
+### Open source
+
+Maczee is **free and open source**, under the [MIT License](LICENSE): you may use it anywhere, at home or at work, and copy, modify and share it, as long as the copyright and licence notice stay with it.
+
+There are no ads, no trial period, no sign-up and no telemetry. Maczee never connects to the internet on its own, not even for update checks. Don't take my word for it: read the source, or watch it with your firewall or any network monitor.
+
+To build it yourself, see [Building Maczee](#building-maczee).
+
+**No warranty. This is important.** Maczee is provided "as is", without warranty of any kind. The author is not liable for lost data or any other damage that comes from using it.
+
+Third-party code built into Maczee keeps its own licence.
+
+Copyright © 2026 riozebratubo.
+
+## Building Maczee
+
+Maczee is a macOS app built with [DIL](https://github.com/riozebratubo/dil), and it is DIL's build script that builds it. So you set up DIL first, then point Maczee's `build.sh` at it.
+
+**1. Get DIL and Maczee, side by side.**
+
+```sh
+git clone https://github.com/riozebratubo/dil
+git clone https://github.com/riozebratubo/maczee
+```
+
+**2. Set up the Mac (once).** DIL has a script that installs what its macOS builds need: Xcode's command-line tools (the compiler and the macOS SDK), CMake and Ninja. It uses [Homebrew](https://brew.sh), and stops to say so if it is missing.
+
+```sh
+cd dil
+./install-deps-macos.sh --no-android     # add --dry-run to see what it would do first
+```
+
+`--no-android` skips the JDK and the Android SDK, which Maczee does not need. If you already have Xcode's command-line tools, CMake and Ninja, you can skip this step. To do it by hand, see DIL's [BUILD_ENVIRONMENT.md](https://github.com/riozebratubo/dil/blob/main/docs/BUILD_ENVIRONMENT.md).
+
+**3. Build Maczee, from the Maczee folder.**
+
+```sh
+cd ../maczee
+echo ../dil > dil-root.txt
+./build.sh
+```
+
+The result is `out/Maczee.app`. Add `--run` to start it once it is built, `--dmg` to also make the disk image, `--arch universal` for both Apple silicon and Intel (the default is this Mac's own), or `--clean` to build from scratch. `./rebuild.sh` builds, then replaces `/Applications/Maczee.app` with the new build and opens it.
+
+`dil-root.txt` says where your DIL checkout is: its first line is the path, relative to this folder or full (it is in `.gitignore`). Maczee's folder need not be beside DIL's; setting `DIL_ROOT` in the environment works too, and it is also what an IDE or `cmake` run by hand goes by. Maczee builds against that checkout as it is.
+
+The first build makes a self-signed certificate named "Maczee Local Signing", in a keychain of its own, and every build is signed with it (`sign.sh`). macOS keeps the Accessibility permission by the app's signature, so the permission you give once holds for the builds after. It is for local builds only: the certificate never leaves your Mac.
 
 ## Donations are welcome
 

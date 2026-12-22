@@ -1,0 +1,13 @@
+// One of the bar's and menus' small pictures: an SVG of ui/icons/ (dilc
+// makes paths of it, sharp at any size), drawn in `color`. winzee drew
+// these as Segoe Fluent Icons glyphs, a Windows font; the SVGs are drawn
+// after them.
+Glyph : Image {
+    property string name
+    property real   size: 16
+    property color  color: "#ffffff"
+    source: "icons/" + name + ".svg"
+    width: size
+    height: size
+    tint: color
+}

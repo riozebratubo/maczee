@@ -1,0 +1,11 @@
+{
+  "version": "0.9.3",
+  "dil": "local",
+  "platforms": ["macos"],
+  "name": "Maczee",
+  "id": "maczee",
+  "description": "Maczee taskbar",
+  "single_instance": true,
+  "min_size": [320, 240],
+  "default_size": [900, 640]
+}

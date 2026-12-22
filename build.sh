@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Builds Maczee.app with DIL, and the DMG. The DIL checkout: DIL_ROOT, else the dil-root.txt at or
+# above maczee (keep it out of git: it says where DIL is on this machine), as DIL's own scripts look
+# for it.
+#
+#   ./build.sh [--arch universal|arm64|x86_64] [--clean] [--run] [--dmg]
+#
+# Output: out/Maczee.app; with --dmg also out/Maczee-<version>.dmg (package.sh).
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+find_dil() {
+    if [ -n "${DIL_ROOT:-}" ] && [ "$DIL_ROOT" != "${DIL_ROOT_SET_BY_SCRIPT:-}" ]; then echo "$DIL_ROOT"; return; fi
+    local d="$here" line
+    while :; do
+        if [ -f "$d/dil-root.txt" ]; then
+            line="$(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$d/dil-root.txt" | grep -v -e '^#' -e '^$' | head -n 1 || true)"
+            [ -n "$line" ] || { echo "build.sh: $d/dil-root.txt names no folder" >&2; return 1; }
+            case "$line" in /*) echo "$line" ;; *) echo "$d/$line" ;; esac
+            return
+        fi
+        [ "$d" = / ] && break
+        d="$(dirname "$d")"
+    done
+    echo "build.sh: no DIL checkout: set DIL_ROOT, or name it in maczee/dil-root.txt" >&2
+    return 1
+}
+dil="$(find_dil)" || exit 1
+dil="$(cd "$dil" 2>/dev/null && pwd)" && [ -f "$dil/build.sh" ] || { echo "build.sh: no DIL checkout at $dil" >&2; exit 1; }
+arch="$(uname -m)" clean=() run=0 dmg=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --arch) arch="$2"; shift 2 ;;
+        --clean) clean=(--clean); shift ;;
+        --run) run=1; shift ;;
+        --dmg) dmg=1; shift ;;
+        *) echo "build.sh: unknown option $1" >&2; exit 1 ;;
+    esac
+done
+# (this checkout builds it, where its out/ is read below)
+DIL_ROOT="$dil" DIL_ROOT_SET_BY_SCRIPT= "$dil/build.sh" --platform macos --project "$here" --mac-arch "$arch" --no-zip ${clean[@]+"${clean[@]}"}
+mkdir -p "$here/out"
+rm -rf "$here/out/Maczee.app"
+ditto "$dil/out/maczee-macos/Maczee.app" "$here/out/Maczee.app"
+# One signature for every build: the Accessibility permission then holds (sign.sh).
+"$here/sign.sh" "$here/out/Maczee.app"
+echo "-> $here/out/Maczee.app"
+[ "$dmg" = 0 ] || "$here/package.sh"
+if [ "$run" = 1 ]; then
+    pkill -x Maczee 2>/dev/null || true
+    open "$here/out/Maczee.app"
+fi

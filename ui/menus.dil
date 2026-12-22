@@ -1,0 +1,177 @@
+// The menus the bar's buttons share (bar.dil, taskbutton.dil, windowmenu.dil,
+// groupapp.dil, appsmenu.dil): a menu out from the bar (BarMenu), a jump
+// list's rows (JumpItem), a pin's own menu (PinMenu) and the power choices
+// (PowerMenu).
+
+import "globals.dil"
+import "api_jumps.dil"
+import "api_pins.dil"
+import "api_apps.dil"
+
+// A menu out from the bar (below a top bar, above a bottom one),
+// Cfg.menuGap.value away -- the button it opens from is the bar's whole
+// height. openFromBar() opens it beside a vertical bar, out from a
+// horizontal one.
+BarMenu : Menu {
+    id: barMenu
+    anchorGap: Cfg.menuGap.value
+    // Beside a vertical bar: kept this far from it (it opens at the bar and the
+    // work area, which ends at the bar, pushes it clear).
+    leftMargin: Cfg.position == BarPosition.Left ? Cfg.menuGap.value : -1
+    rightMargin: Cfg.position == BarPosition.Right ? Cfg.menuGap.value : -1
+    // The room a menu has is the work area, which ends at the bar: no
+    // margin from that edge, only the gap.
+    topMargin: 0
+    bottomMargin: 0
+
+    function openFromBar() {
+        if (Cfg.vertical) { barMenu.popup(0, 0) } else { barMenu.open() }
+    }
+}
+
+// One row of a jump list in a menu: `at` its row of `jumps`, or -1 for the
+// list's first heading. A menu's rows must be the menu's own children (its
+// keyboard walks them), so a jump list is written as a Repeater of these --
+// one more than the rows, the heading first -- and a MenuSeparator after.
+// (A Repeater, not an Instantiator: the parser turns an Instantiator into a
+// Repeater only in a `Menu` itself; in a BarMenu its copies were nobody's
+// children, and the menu showed none of them.)
+//
+//     Repeater {
+//         model: jumps.rows.length > 0 ? jumps.rows.length + 1 : 0
+//         delegate: JumpItem { jumps: ...; at: index - 1; screen: ... }
+//     }
+//     MenuSeparator { visible: jumps.rows.length > 0 }
+JumpItem : MenuItem {
+    id: jump
+
+    property JumpList jumps: JumpList {}
+    property int      at: -1
+    // The bar's monitor (Screen.name): a folder opens there.
+    property string   screen: ""
+
+    readonly property bool listHead: jump.at < 0
+    readonly property bool here: jump.at >= 0 && jump.at < jump.jumps.rows.length
+    // A later section's heading: bold, a line above it (it read as one more
+    // greyed-out entry).
+    readonly property bool head: jump.here && jump.jumps.rows[jump.at].isHeading
+
+    text: jump.listHead ? jump.jumps.heading : jump.here ? jump.jumps.rows[jump.at].name : ""
+    enabled: jump.here && !jump.head
+    font.weight: jump.listHead || jump.head ? Font.DemiBold : 0
+    onTriggered: { if (jump.here) { Jumps.open(jump.jumps.rows[jump.at], jump.screen) } }
+    Rectangle {
+        visible: jump.head
+        x: 8
+        y: 0
+        width: parent.width - 16
+        height: 1
+        color: Theme.outlineVariant
+    }
+}
+
+// A pin's own menu (a right click on it, Win+Alt+digit): an app's jump list,
+// Open, its Options, Move to group; a group's Rename, Options, icon and
+// Ungroup; Unpin. The pin as it was when the menu opened (`ref`, found again
+// by its token if the list changed meanwhile, src/pins.cpp locate) and what
+// was read for it then: its jump list and the bar's groups.
+PinMenu : BarMenu {
+    id: pinMenu
+
+    property PinRef         ref: PinRef { at: -1 }
+    property bool           group: false
+    property string         path: ""
+    property string         icon: ""
+    property JumpList       jumps: JumpList {}
+    property list<string>   groups: []
+    property string         screen: ""
+    // A pin behind the bar's "more" button: "Move to the front" offered.
+    property bool           behind: false
+    signal moveToFront()
+
+    Repeater {
+        model: pinMenu.jumps.rows.length > 0 ? pinMenu.jumps.rows.length + 1 : 0
+        delegate: JumpItem {
+            jumps: pinMenu.jumps
+            at: index - 1
+            screen: pinMenu.screen
+        }
+    }
+    MenuSeparator { visible: pinMenu.jumps.rows.length > 0 }
+    MenuItem {
+        visible: !pinMenu.group
+        text: qsTr("Open")
+        onTriggered: { Pins.launchPin(pinMenu.path, pinMenu.screen) }
+    }
+    // Its Options window (src/pins.cpp ask_options): for now, "Open in".
+    MenuItem {
+        visible: !pinMenu.group
+        text: qsTr("Options...")
+        onTriggered: { Pins.askOptions(pinMenu.path) }
+    }
+    // An app into one of the bar's groups (Winzee's drag onto a folder).
+    MenuSeparator { visible: pinMenu.groups.length > 0 }
+    Repeater {
+        model: pinMenu.groups.length
+        delegate: MenuItem {
+            text: qsTr("Move to group: ") + (index < pinMenu.groups.length ? pinMenu.groups[index] : "")
+            onTriggered: {
+                Pins.moveIntoGroup(pinMenu.ref, index, index < pinMenu.groups.length ? pinMenu.groups[index] : "")
+            }
+        }
+    }
+    // A group's apps are taken out or made its cover from each app's own
+    // menu in the group's popup (ui/groupapp.dil).
+    MenuItem {
+        visible: pinMenu.group
+        text: qsTr("Rename group...")
+        onTriggered: { Pins.renameGroup(pinMenu.ref) }
+    }
+    // Its Options window (src/pins.cpp ask_group_options): icons only, columns.
+    MenuItem {
+        visible: pinMenu.group
+        text: qsTr("Options...")
+        onTriggered: { Pins.groupOptions(pinMenu.ref) }
+    }
+    // An icon of its own (Windows' Change Icon dialog), or back to none.
+    MenuItem {
+        visible: pinMenu.group
+        text: qsTr("Change icon...")
+        onTriggered: { Pins.askGroupIcon(pinMenu.ref) }
+    }
+    MenuItem {
+        visible: pinMenu.group && pinMenu.icon != ""
+        text: qsTr("Default icon")
+        onTriggered: { Pins.resetGroupIcon(pinMenu.ref) }
+    }
+    MenuItem {
+        visible: pinMenu.group
+        text: qsTr("Ungroup")
+        onTriggered: { Pins.ungroup(pinMenu.ref) }
+    }
+    MenuSeparator {}
+    // Before the bar's first pin: on the bar again, where it can be dragged
+    // to its place.
+    MenuItem {
+        visible: pinMenu.behind
+        text: qsTr("Move to the front")
+        onTriggered: { pinMenu.moveToFront() }
+    }
+    MenuItem {
+        text: pinMenu.group ? qsTr("Unpin group") : qsTr("Unpin from taskbar")
+        onTriggered: { Pins.unpin(pinMenu.ref) }
+    }
+}
+
+// The power choices: the bar's menu's Power, the apps menu's sidebar button
+// and its classic layouts' arrow beside Shut down (which, shown, leaves Shut
+// down out of the menu: `shutDown`).
+PowerMenu : Menu {
+    id: powerMenu
+    property bool shutDown: true
+    MenuItem { text: qsTr("Lock"); onTriggered: { AppsMenu.action(AppsAction.Lock) } }
+    MenuItem { text: qsTr("Log out"); onTriggered: { AppsMenu.action(AppsAction.LogOut) } }
+    MenuItem { text: qsTr("Sleep"); onTriggered: { AppsMenu.action(AppsAction.Sleep) } }
+    MenuItem { text: qsTr("Restart"); onTriggered: { AppsMenu.action(AppsAction.Restart) } }
+    MenuItem { visible: powerMenu.shutDown; text: qsTr("Shut down"); onTriggered: { AppsMenu.action(AppsAction.ShutDown) } }
+}

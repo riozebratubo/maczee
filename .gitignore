@@ -1,0 +1,59 @@
+# builds
+build/
+out/
+/cmake-build-*/
+CMakeUserPresets.json
+*.dmg
+*.zip
+*.o
+*.dSYM/
+/third_party/
+
+# where DIL is on this machine (find-dil.cmake, the build scripts)
+dil-root.txt
+
+# what DIL's compiler generates from the .dil files
+*.dil.cpp
+*.dil.h
+*.dil.assets
+
+# Maczee's own data, should a copy land here
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# signing keys and certificates
+/keys/
+*.keychain
+*.keychain-db
+*.p12
+*.pfx
+*.pem
+*.key
+*.cer
+*.mobileprovision
+
+# secrets
+.env
+.env.*
+
+# macOS
+.DS_Store
+._*
+
+# editors and tools
+.vs/
+.vscode/
+.idea/
+.zed/
+.claude/
+*.xcuserstate
+xcuserdata/
+*.user
+*.orig
+*.bak
+*.swp
+__pycache__/
+Thumbs.db
+desktop.ini

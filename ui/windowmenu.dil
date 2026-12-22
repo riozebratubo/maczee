@@ -1,0 +1,118 @@
+// One window's menu: its jump list first (Winzee's order), then pin, minimize,
+// close and Force close (Windows' End task). Shared by the task button (its own window, and a stack
+// column entry's -- the column had no menu at all, 2026-11-27 review) and the
+// bar's "+N" button (a window behind it). The menu opens from whatever this
+// Item fills: the button the window belongs to.
+//
+// show(key, stackKey): read what the menu needs now and open it. `stackKey`:
+// the stack's button the window is in ("" none), for "Break the stack".
+
+native {
+#include "src/tasks.h"
+}
+
+import "globals.dil"
+import "api_jumps.dil"
+import "api_tasks.dil"
+import "api_pins.dil"
+import "api_apps.dil"
+import "menus.dil"
+
+WindowMenu : Item {
+    id: wm
+
+    // The bar's monitor (Screen.name), for Pin / Unpin.
+    property string screen: ""
+    // What the menu is for, as show() read it.
+    property string key: ""
+    property string stackKey: ""
+    property JumpList jumps: JumpList {}
+    property bool pinnedNow: false
+    property bool menuPinnedNow: false
+    // The window may be pinned: it did not ask not to be
+    // (PKEY_AppUserModel_PreventPinning), and something can be pinned for it.
+    property bool canPinNow: true
+    property bool minimizedNow: false
+    // What "Force close" ends ("" not offered): Tasks.endTaskTarget.
+    property string endTarget: ""
+
+    function show(k: string, sk: string) {
+        wm.key = k
+        wm.stackKey = sk
+        // The jump list, read now: what the app offers at this moment.
+        wm.jumps = Jumps.forWindow(k)
+        wm.pinnedNow = Pins.isPinned(wm.screen, k)
+        wm.menuPinnedNow = AppsMenu.windowPinned(wm.screen, k)
+        wm.canPinNow = Pins.canPinWindow(k)
+        wm.minimizedNow = Tasks.isMinimized(k)
+        // "End task": Windows offers it (its For developers setting) and the
+        // window's process could be held for it (src/tasks.h).
+        wm.endTarget = Tasks.endTaskTarget(k)
+        menu.openFromBar()
+    }
+
+    BarMenu {
+        id: menu
+        // The window's jump list first (menus.dil JumpItem).
+        Repeater {
+            model: wm.jumps.rows.length > 0 ? wm.jumps.rows.length + 1 : 0
+            delegate: JumpItem {
+                jumps: wm.jumps
+                at: index - 1
+                screen: wm.screen
+            }
+        }
+        MenuSeparator { visible: wm.jumps.rows.length > 0 }
+        // A stack's window: its windows spread on the bar where it was.
+        MenuItem {
+            visible: wm.stackKey != ""
+            text: qsTr("Break the stack")
+            onTriggered: { Tasks.breakStack(wm.stackKey) }
+        }
+        // Pinned already: Unpin (the menu had nothing for it, 2026-11-29 review).
+        MenuItem {
+            visible: wm.pinnedNow || wm.canPinNow
+            text: wm.pinnedNow ? qsTr("Unpin from taskbar") : qsTr("Pin to taskbar")
+            onTriggered: {
+                if (wm.pinnedNow) { Pins.unpinWindow(wm.screen, wm.key) } else { Pins.pinWindow(wm.screen, wm.key) }
+            }
+        }
+        MenuItem {
+            visible: wm.menuPinnedNow || wm.canPinNow
+            text: wm.menuPinnedNow ? qsTr("Unpin from apps menu") : qsTr("Pin to apps menu")
+            onTriggered: {
+                if (wm.menuPinnedNow) { AppsMenu.unpinWindow(wm.screen, wm.key) } else { AppsMenu.pinWindow(wm.screen, wm.key) }
+            }
+        }
+        MenuItem {
+            text: qsTr("Minimize")
+            enabled: !wm.minimizedNow
+            onTriggered: { Tasks.minimize(wm.key) }
+        }
+        // Another instance of the window's app (Shift+click does the same).
+        MenuItem {
+            text: qsTr("New window")
+            onTriggered: { Tasks.launchNew(wm.key, wm.screen) }
+        }
+        MenuItem {
+            text: qsTr("Close window")
+            onTriggered: { Tasks.close(wm.key) }
+        }
+        MenuSeparator {}
+        // The app as a whole, as its Dock icon's menu offers: hidden (⌘H),
+        // asked to quit (⌘Q), and -- last -- ended (src/tasks.h).
+        MenuItem {
+            text: qsTr("Hide app")
+            onTriggered: { Tasks.hideApp(wm.key) }
+        }
+        MenuItem {
+            text: qsTr("Quit app")
+            onTriggered: { Tasks.quitApp(wm.key) }
+        }
+        MenuItem {
+            visible: wm.endTarget != ""
+            text: qsTr("Force quit")
+            onTriggered: { Tasks.endTask(wm.endTarget) }
+        }
+    }
+}

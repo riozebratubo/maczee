@@ -1,0 +1,45 @@
+// The host (src/app.cpp): the shell's own process and windows.
+
+global Host controller
+{
+    // The settings window is wanted (Host.openSettings, Maczee opened again
+    // from Finder): shown, raised and given the keyboard.
+    signal settingsAsked()
+    function openSettings()
+
+    function quit()
+    function restart()
+    // The bars are docked: the Dock is put out of sight (hideDock).
+    function barsUp(bars: int)
+    // Every icon read again ("Rebuild icon cache").
+    function rebuildIcons()
+    // Mac apps outside the app folders (~/Qt's Qt Creator) searched for
+    // on the disk and added to the apps menu ("Scan disk for new
+    // unregistered apps"); what was found is said in a message.
+    function scanForApps()
+    // The floating bar, by its window: placed, and dragged.
+    function placeFloatingBar(screen: string, ratio: real)
+    function moveFloatingBar(screen: string, dx: real, dy: real, ratio: real, save: bool)
+    // The title bars of maczee's own windows drawn light or dark, as the
+    // windows are (Look.dark; macOS' own mode otherwise).
+    function darkTitles(dark: bool)
+    // Whether maczee may read and move other apps' windows (the
+    // Accessibility permission): without it, a button per window shown on
+    // screen, titled by its app. Read again as it changes.
+    readonly property bool windowAccess: false
+    // The hidden Dock shown for now (toggleDock; hideDock on): it hides again
+    // by itself once an app is picked in it, or by toggleDock.
+    readonly property bool dockShown: false
+    function toggleDock()
+    // System Settings' Accessibility pane, maczee asking to be listed there.
+    function askWindowAccess()
+    // Maczee taken off this Mac, once the user said yes: the Dock as it was,
+    // no login item, its data and the app itself in the Trash.
+    function uninstall()
+    // Maczee's text size for DIL's controls: `want` px (Cfg.fontPx + 1) for
+    // the style's body text, which is `body` px now (Theme.fontSize): the
+    // app's font scale moved so it becomes `want`.
+    function textSizeIs(want: real, body: real)
+    // A line in the shell's log ("[ui] ..."), for tracing the .dil side.
+    function logLine(text: string)
+}

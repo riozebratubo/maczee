@@ -1,0 +1,36 @@
+// A search box's clear button: Segoe Fluent Icons' Cancel (E711), written
+// inside the TextField -- DIL's TextField draws what is written in it over
+// its box and its text, where a press reaches it -- at the right end. The
+// field leaves room for it with rightPadding, and shows it while there is
+// text (`visible`). A click: clicked(), the field cleared there.
+
+import "globals.dil"
+import "glyph.dil"
+
+SearchClearButton : Rectangle {
+    id: clear
+
+    property color hoverColor: Theme.rowHover
+    signal clicked()
+
+    width: 24
+    height: 24
+    radius: Theme.controlRadius
+    color: clearArea.containsMouse ? clear.hoverColor : "transparent"
+
+    Glyph {
+        anchors.centerIn: parent
+        name: "close"   // Cancel
+        size: 10
+        color: Theme.labelSecondary
+    }
+    MouseArea {
+        id: clearArea
+        anchors.fill: parent
+        hoverEnabled: true
+        ToolTip.text: qsTr("Clear")
+        ToolTip.visible: !Cfg.hideTooltips && containsMouse
+        ToolTip.delay: 500
+        onClicked: { clear.clicked() }
+    }
+}
