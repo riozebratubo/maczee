@@ -4,7 +4,7 @@ Did macOS just got better? Let's see!
 
 A lightweight, open source taskbar for macOS, written in C++ with its own UI framework. It is [Winzee](https://github.com/riozebratubo/winzee)'s taskbar, brought to the Mac.
 
-Maczee draws a bar along an edge of every screen, with a button for each window, pinned apps, an apps menu and a clock. It's a single app that only uses public macOS APIs: nothing is injected into other apps or the system. While it runs, it keeps the Dock out of sight by auto-hiding it with a long delay, and it puts your Dock back exactly as it was when you exit or uninstall Maczee.
+Maczee draws a bar along an edge of every screen, with a button for each window, pinned apps, an apps menu and a clock. It's a single app that works from the outside: nothing is injected into other apps or the system. Most of what it does goes through public macOS APIs (Accessibility above all), plus a few undocumented system calls where there is no public one, such as bringing a single window forward, telling which Space a window is on and switching the Dock's auto-hide. While it runs, it keeps the Dock out of sight by auto-hiding it with a long delay, and it puts your Dock back exactly as it was when you exit or uninstall Maczee.
 
 ## Download
 
