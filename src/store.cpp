@@ -410,6 +410,81 @@ void set_pin_places(const std::map<std::string, std::string>& all)
         warn("set_pin_places", ok ? g_db.error() : std::string("a statement failed"));
 }
 
+// The pins' display names, kept as the folders are.
+namespace {
+std::optional<std::map<std::string, std::string>> g_pin_names;
+
+const std::map<std::string, std::string>& names()
+{
+    static const std::map<std::string, std::string> none;
+    if (!g_pin_names)
+    {
+        auto r = qry::PinOptions::AllPinName().run(g_db);
+        if (!r.success)
+        {
+            warn("pin_name", r.summary());
+            return none;   // not kept: read again next time (open_ins)
+        }
+        g_pin_names.emplace();
+        for (const auto& [path, name] : r.values)
+            if (!name.empty())
+                (*g_pin_names)[path] = name;
+    }
+    return *g_pin_names;
+}
+} // namespace
+
+std::string pin_name(const std::string& path)
+{
+    if (!is_open() || path.empty())
+        return {};
+    const auto& all = names();
+    auto        it  = all.find(path);
+    return it == all.end() ? std::string() : it->second;
+}
+
+void set_pin_name(const std::string& path, const std::string& name)
+{
+    if (!is_open() || path.empty())
+        return;
+    g_pin_names.reset();
+    dil::sql::Transaction t(g_db);
+    auto r = qry::PinOptions::SetPinName().set_path(path).set_name(name).run(g_db);
+    if (!r.success)
+    {
+        warn("set_pin_name", r.summary());
+        return;   // nothing kept: the transaction is rolled back as it ends
+    }
+    bool ok = true;   // every statement went in: else nothing is kept
+    if (name.empty())
+        ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
+    if (!ok || !t.commit())
+        warn("set_pin_name", ok ? g_db.error() : std::string("a statement failed"));
+}
+
+std::map<std::string, std::string> pin_names()
+{
+    if (!is_open())
+        return {};
+    return names();
+}
+
+void set_pin_names(const std::map<std::string, std::string>& all)
+{
+    if (!is_open())
+        return;
+    g_pin_names.reset();
+    dil::sql::Transaction t(g_db);
+    bool ok = true;   // every statement went in: else nothing is kept
+    ok = qry::PinOptions::ClearPinNames().run(g_db).success && ok;
+    for (const auto& [path, name] : all)
+        if (!path.empty() && !name.empty())
+            ok = qry::PinOptions::SetPinName().set_path(path).set_name(name).run(g_db).success && ok;
+    ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
+    if (!ok || !t.commit())
+        warn("set_pin_names", ok ? g_db.error() : std::string("a statement failed"));
+}
+
 void note_launch(const std::string& path)
 {
     if (!is_open() || path.empty())
@@ -604,6 +679,7 @@ void forget_cached()
     g_pin_monitors.clear();
     g_open_in.reset();
     g_place.reset();
+    g_pin_names.reset();
     g_tray_order.reset();
     g_tray_hidden.reset();
     g_tray_removed.reset();

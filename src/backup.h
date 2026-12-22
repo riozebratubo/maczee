@@ -10,6 +10,7 @@
 //                      "menu": { ... } },
 //     "pinOpenIn":   { "<path>": "<folder>", ... },
 //     "pinPlace":    { "<path>": "max" | "left" | ..., ... },
+//     "pinName":     { "<path>": "<name>", ... },
 //     "trayOrder":   ["exeName|uID", ...],   // winzee's, kept so a backup
 //     "trayHidden":  [...],                  // travels between the two
 //     "trayRemoved": [...],

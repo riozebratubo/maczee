@@ -170,7 +170,8 @@ void remove_from_group(const std::string& screen, int group_index, const std::st
 
 // A pinned app's Options window (ui/pinoptions.dil; Pins.optionsAsked):
 // opened for the path it is pinned as (a bar pin, an app of a group). Its
-// options: "Open in", the folder it starts in ("" for its own); "Window",
+// options: "Name", its display name (one left as the default, or emptied, is
+// saved as none); "Open in", the folder it starts in ("" for its own); "Window",
 // its window's layout (`place`, the drop-down's index: as it opens,
 // filling the screen, left/right/top/bottom half). options_answered() is its
 // OK (ok) or Cancel; browse_open_in() is macOS' folder panel, its pick handed
@@ -178,7 +179,7 @@ void remove_from_group(const std::string& screen, int group_index, const std::st
 // "Open in" is kept as saved but not offered (canOpenIn false): macOS opens
 // an app with no working folder of the caller's choosing.
 void ask_options(const std::string& path);
-void options_answered(int ticket, bool ok, const std::string& open_in, int place);
+void options_answered(int ticket, bool ok, const std::string& name, const std::string& open_in, int place);
 void browse_open_in(int ticket, const std::string& start);
 
 // Rows made again (their icon sources too): after "Rebuild icon cache".

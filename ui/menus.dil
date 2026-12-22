@@ -103,7 +103,7 @@ PinMenu : BarMenu {
         text: qsTr("Open")
         onTriggered: { Pins.launchPin(pinMenu.path, pinMenu.screen) }
     }
-    // Its Options window (src/pins.cpp ask_options): for now, "Open in".
+    // Its Options window (src/pins.cpp ask_options).
     MenuItem {
         visible: !pinMenu.group
         text: qsTr("Options...")
