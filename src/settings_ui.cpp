@@ -239,6 +239,7 @@ ui::SettingRow row_of(const Ui& u)
     {
         settings::range(u.key, r.min, r.max);
     }
+    r.changed = !settings::is_default(u.key);
     return r;
 }
 
@@ -438,6 +439,26 @@ void set_color(const std::string& key, uint32_t abgr)
 }
 
 void reset_all() { settings::reset_all(); }
+
+void reset(const std::string& key)
+{
+    if (settings::has(key.c_str()))
+        settings::reset(key.c_str());
+}
+
+ui::SettingsPage page_of(const std::string& category)
+{
+    // By the names categories() gives them.
+    if (category == "Permissions")
+        return ui::SettingsPage::Permissions;
+    if (category == "Backup")
+        return ui::SettingsPage::Backup;
+    if (category == "Reset")
+        return ui::SettingsPage::Reset;
+    if (category == "About")
+        return ui::SettingsPage::About;
+    return ui::SettingsPage::List;
+}
 
 std::string tenths_text(int v)
 {

@@ -1410,6 +1410,9 @@ void start()
     WindowTracker::instance().on_displays([] {
         g_whole_due = true;
         pins::displays_changed();
+        // Which screen is the primary may have changed: the bars ask again
+        // (api_tasks.dil isPrimaryScreen reads this).
+        ui::Tasks::set_screensTick(ui::Tasks::screensTick() + 1);
     });
     WindowTracker::instance().set_all_desktops(ui::Cfg::showAllDesktops());
     // The buttons' pictures, for their shrinking copies: kept only while

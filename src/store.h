@@ -120,6 +120,11 @@ void                set_launches(const std::vector<Launch>& all);
 // UTF-32 (wchar_t here) <-> UTF-8: the text the copied winzee code keeps wide.
 std::string  narrow(const std::wstring& w);
 std::wstring widen(const std::string& s);
+// Whether two paths (UTF-8) are the same without regard to case, as the
+// disk's file names are: every letter, not ASCII's alone, and whichever way
+// an accented one is written (composed or not). Use this, not strcasecmp,
+// which goes byte by byte and folds A-Z only.
+bool same_path(const std::string& a, const std::string& b);
 
 } // namespace store
 } // namespace mz

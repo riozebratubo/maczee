@@ -1598,6 +1598,10 @@ BarWindow : AppBarWindow {
                 id: langArea
                 anchors.fill: parent
                 hoverEnabled: true
+                // Named, as the bar's other buttons.
+                ToolTip.text: qsTr("Input language")
+                ToolTip.visible: !Cfg.barTooltipsOff && containsMouse
+                ToolTip.delay: 500
                 onClicked: (mouse) => {
                     bar.langList = Clock.languages()
                     bar.langNow = Clock.currentLanguage()

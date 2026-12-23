@@ -6,6 +6,10 @@
 
 #include "src/mac/paths.h"
 
+#include <CoreFoundation/CoreFoundation.h>   // CFStringCompare (same_path)
+
+#include <strings.h>   // strcasecmp (same_path)
+
 #include <cmath>
 #include <ctime>
 #include <map>
@@ -129,6 +133,30 @@ std::wstring widen(const std::string& s)
             w += (wchar_t)cp;
     }
     return w;
+}
+
+bool same_path(const std::string& a, const std::string& b)
+{
+    if (a == b)
+        return true;
+    // ASCII alone (most paths): no conversion.
+    auto ascii = [](const std::string& s) {
+        for (unsigned char c : s)
+            if (c >= 0x80)
+                return false;
+        return true;
+    };
+    if (ascii(a) && ascii(b))
+        return strcasecmp(a.c_str(), b.c_str()) == 0;
+    CFStringRef x = CFStringCreateWithBytes(nullptr, (const UInt8*)a.data(), (CFIndex)a.size(), kCFStringEncodingUTF8, false);
+    CFStringRef y = CFStringCreateWithBytes(nullptr, (const UInt8*)b.data(), (CFIndex)b.size(), kCFStringEncodingUTF8, false);
+    const bool  same = x && y &&
+                      CFStringCompare(x, y, kCFCompareCaseInsensitive | kCFCompareNonliteral) == kCFCompareEqualTo;
+    if (x)
+        CFRelease(x);
+    if (y)
+        CFRelease(y);
+    return same;
 }
 
 bool open()

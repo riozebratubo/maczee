@@ -27,6 +27,8 @@ public:
     void setText(const std::string& key, const std::string& v) override { mz::settings_ui::set_text(key, v); }
     void setColor(const std::string& key, dil::Color colour) override { mz::settings_ui::set_color(key, colour.u32()); }
     void resetAll() override { mz::settings_ui::reset_all(); }
+    void reset(const std::string& key) override { mz::settings_ui::reset(key); }
+    ui::SettingsPage pageOf(const std::string& category) const override { return mz::settings_ui::page_of(category); }
     std::string tenthsText(int v) const override { return mz::settings_ui::tenths_text(v); }
     int parseTenths(const std::string& text) const override { return mz::settings_ui::parse_tenths(text); }
     void exportSettings() override { mz::backup::export_ask(); }

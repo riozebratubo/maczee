@@ -125,7 +125,7 @@ global Cfg reflect
     readonly property IntSetting leftRightHeight: IntSetting { value: 300, min: 20, max: 600 }
     readonly property int floatX: 100
     readonly property int floatY: 100
-    readonly property IntSetting floatWidth: IntSetting { value: 400, min: 100, max: 100000 }
+    readonly property IntSetting floatWidth: IntSetting { value: 400, min: 100, max: 16000 }
     readonly property MonitorMode taskbarMonitorMode: MonitorMode.EveryMonitor
     readonly property bool showAppMenuOnAllMonitors: true
     readonly property bool showCurrentMonitorAppsOnly: true
@@ -243,7 +243,7 @@ global Cfg reflect
     readonly property bool appMenuPinnedPerMonitor: true
     readonly property AppMenuLayout appMenuLayout: AppMenuLayout.List
     readonly property IntSetting appMenuWidth: IntSetting { value: 280, min: 120, max: 800 }
-    readonly property IntSetting appMenuMaxHeight: IntSetting { value: 600, min: 100, max: 2000 }
+    readonly property IntSetting appMenuMaxHeight: IntSetting { value: 600, min: 240, max: 2000 }
     readonly property IntSetting appMenuEntryHeight: IntSetting { value: 36, min: 20, max: 80 }
     readonly property IntSetting appMenuGridCols: IntSetting { value: 4, min: 1, max: 12 }
     readonly property IntSetting appMenuGridRows: IntSetting { value: 5, min: 1, max: 20 }
@@ -262,11 +262,11 @@ global Cfg reflect
     readonly property bool appMenuSearchSystem: true
     readonly property bool appMenuSearchSystemDynamic: true
     readonly property bool appMenuSidebarEnabled: true
-    readonly property IntSetting appMenuSidebarWidth: IntSetting { value: 40, min: 4, max: 120 }
+    readonly property IntSetting appMenuSidebarWidth: IntSetting { value: 40, min: 28, max: 120 }
     readonly property bool appMenuSidebarShowExplorer: true
     readonly property bool appMenuSidebarShowSettings: true
     readonly property bool appMenuSidebarShowPower: true
-    readonly property IntSetting appMenuClassicPanelWidth: IntSetting { value: 180, min: 80, max: 400 }
+    readonly property IntSetting appMenuClassicPanelWidth: IntSetting { value: 180, min: 140, max: 400 }
     readonly property bool appMenuClassicShowDocuments: true
     readonly property bool appMenuClassicShowPictures: true
     readonly property bool appMenuClassicShowMusic: true
@@ -306,7 +306,7 @@ global Cfg reflect
     readonly property bool hideTaskbarTooltips: false
     // ...or only the task buttons' (the windows' titles): pins and tray icons
     // keep theirs.
-    readonly property bool hideTaskButtonTooltips: true
+    readonly property bool hideTaskButtonTooltips: false
     // ...or only the pinned apps' on the bar (their names): task buttons and
     // tray icons keep theirs.
     readonly property bool hidePinnedTooltips: false

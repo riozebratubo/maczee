@@ -14,9 +14,23 @@ enum AppsAction
 }
 
 // A row of the apps menu.
+// What a row of the apps menu is (src/apps.cpp row_kind, from its key): the
+// windows ask this, not the key's own spelling.
+enum AppRowKind
+{
+    App,           // an app of the list or a search's hit
+    Pin,           // one of the pins at the top
+    Folder,        // a folder of apps
+    Tool,          // a system tool, found by the search
+    GridBack,      // the grid's Back, first in an open folder
+    AllPrograms,   // classic's "All programs"
+    ClassicBack    // ...and the Back that row's list starts with
+}
+
 struct AppRow
 {
-    key: string        // "a:<path>" an app, "p:<path>" a pin, "f:<folder>" a folder
+    key: string        // what AppsMenu.activate() and the rest take; its meaning is `kind`
+    kind: AppRowKind
     name: string
     icon: string
     folder: bool

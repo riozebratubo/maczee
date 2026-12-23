@@ -30,6 +30,11 @@ void set_text(const std::string& key, const std::string& v);
 // A colour picked in the window (DIL's 0xAABBGGRR).
 void set_color(const std::string& key, uint32_t dil_abgr);
 void reset_all();
+// One setting back to its default.
+void reset(const std::string& key);
+// What the window shows for a category: its list, or one of the pages that
+// are not lists (Permissions, Backup, Reset, About).
+ui::SettingsPage page_of(const std::string& category);
 
 // "16.5" for 165 (a setting kept in tenths), and typed text back to tenths.
 std::string tenths_text(int v);

@@ -2,6 +2,7 @@
 #include "src/app.h"          // dp_points
 #include "src/bar_window.h"   // own_window, when_own_window_shown, on_own_window_resigned
 #include "src/tr.h"
+#include "src/work.h"
 #include "src/system_tools.h"
 
 #include "src/engine/app_scanner.h"
@@ -35,7 +36,6 @@
 #include <map>
 #include <memory>
 #include <set>
-#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -195,6 +195,24 @@ std::string menu_list_key()
     if (!ui::Cfg::appMenuPinnedPerMonitor())
         return {};
     return pins::monitor_list(store::MenuPins, g_screen);
+}
+
+// What a row is, from its key -- the one place that reads a key's prefix for
+// the windows (api_apps.dil AppRowKind): "a:<path>" an app, "p:<path>" a pin,
+// "f:<folder>" a folder, "s:<command>" a system tool, "b:" the grid's Back,
+// "A:" classic's All programs and "B:" its Back.
+ui::AppRowKind row_kind(const std::string& key)
+{
+    switch (key.empty() ? '\0' : key[0])
+    {
+    case 'p': return ui::AppRowKind::Pin;
+    case 'f': return ui::AppRowKind::Folder;
+    case 's': return ui::AppRowKind::Tool;
+    case 'b': return ui::AppRowKind::GridBack;
+    case 'A': return ui::AppRowKind::AllPrograms;
+    case 'B': return ui::AppRowKind::ClassicBack;
+    default: return ui::AppRowKind::App;
+    }
 }
 
 // ASCII lower case: what strcasecmp compares by -- and, near enough, how
@@ -577,6 +595,8 @@ void refresh()
     }
     // Row by row: a folder opened or closed inserts or removes its rows and the
     // list keeps its scroll position (assign() made it again, at the top).
+    for (auto& r : want)
+        r.kind = row_kind(r.key);
     sync_rows(*g_rows, want);
 }
 
@@ -862,10 +882,11 @@ void rescan()
     const bool        same_langs = !store::is_open() || store::meta(kNameLanguagesKey) == langs;
     if (!same_langs)
         dil::log_info("maczee", "apps: the languages are now %s: every app's name read again", langs.c_str());
-    std::thread([pass, langs, previous = same_langs ? g_apps : std::vector<mz::db::App>(), extra = extra_apps()] {
+    work::run("apps: scan", [pass, langs, previous = same_langs ? g_apps : std::vector<mz::db::App>(),
+                             extra = extra_apps()] {
         auto apps = engine::scan_apps(pass, previous, extra);
         dil::post([apps = std::move(apps), langs]() mutable { scanned(std::move(apps), langs); });
-    }).detach();
+    });
 }
 
 OwnWindow menu_window() { return own_window(kMenuTitle); }
@@ -1088,7 +1109,8 @@ void scan_disk_for_apps()
     for (const auto& a : g_apps)
         known.push_back(a.path);
     dil::log_info("maczee", "apps: searching the disk for apps outside the app folders");
-    std::thread([known = std::move(known)] {
+    // (May last: the whole disk is searched.)
+    const bool started = work::run("apps: disk search", [known = std::move(known)] {
         auto found = engine::find_unregistered_apps(known);
         dil::post([found = std::move(found)] {
             busy = false;
@@ -1120,7 +1142,9 @@ void scan_disk_for_apps()
                                    : tr("Added to the apps menu:") + names,
                      { tr("OK") });
         });
-    }).detach();
+    }, work::Lasting);
+    if (!started)
+        busy = false;   // not started (said in the log): free to ask again
 }
 
 void start()
@@ -1277,7 +1301,7 @@ bool is_pinned(const std::string& key)
         return false;
     std::string path = menu_pin_path(key);
     for (const auto& p : store::pins(store::MenuPins, menu_list_key()))
-        if (strcasecmp(p.c_str(), path.c_str()) == 0)
+        if (store::same_path(p, path))
             return true;
     return false;
 }
@@ -1309,7 +1333,7 @@ void unpin(const std::string& key)
     const std::string at   = menu_list_key();
     auto              list = store::pins(store::MenuPins, at);
     const auto        end  = std::remove_if(list.begin(), list.end(),
-                                            [&](const std::string& p) { return strcasecmp(p.c_str(), path.c_str()) == 0; });
+                                            [&](const std::string& p) { return store::same_path(p, path); });
     if (end == list.end())
         return;   // not pinned: nothing written
     list.erase(end, list.end());

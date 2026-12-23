@@ -720,6 +720,8 @@ void reset(const char* key)
         store_value(at, g_defaults[at]);
 }
 
+bool is_default(const char* key) { return at_default(key); }
+
 void reset_all()
 {
     bool gone = true;

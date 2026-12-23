@@ -19,15 +19,18 @@ SettingsWindow : Window {
     property model<SettingRow> rows bind "mz::settings_ui::rows()"
     property list<string>      cats: SettingsUi.categories()
     property string            category: "Taskbar"
-    readonly property bool     onAbout: sw.category == "About" && find.text == ""
+    // What the category shows (api_settings.dil SettingsPage); a search shows
+    // its hits as a plain list, whatever the category.
+    readonly property SettingsPage page: find.text == "" ? SettingsUi.pageOf(sw.category) : SettingsPage.List
+    readonly property bool     onAbout: sw.page == SettingsPage.About
     // The Reset page: every setting back to Maczee's start, on a page of its own
     // (a button under the categories read as resetting the page in view).
-    readonly property bool     onReset: sw.category == "Reset" && find.text == ""
+    readonly property bool     onReset: sw.page == SettingsPage.Reset
     // The Backup page: the whole setup to a file and back (src/backup.cpp).
-    readonly property bool     onBackup: sw.category == "Backup" && find.text == ""
+    readonly property bool     onBackup: sw.page == SettingsPage.Backup
     // The Permissions page: what macOS must allow Maczee, each one's state
     // read again every second while it shows (granted in System Settings).
-    readonly property bool     onPermissions: sw.category == "Permissions" && find.text == ""
+    readonly property bool     onPermissions: sw.page == SettingsPage.Permissions
     // Hidden (closed): the settings' rows no longer made again at every
     // change (a SpinBox's steps, the bar dragged) until it shows again.
     property bool shownNow: sw.visible
@@ -238,7 +241,8 @@ SettingsWindow : Window {
                     id: labelText
                     x: model.sub ? 34 : 10
                     y: 10
-                    width: sw.ctlBoxX - x - 10
+                    // (Room kept for the reset button, there or not.)
+                    width: sw.ctlBoxX - x - 10 - 30
                     text: model.label
                     elide: Text.ElideRight
                     font.pixelSize: Cfg.fontPx + 1
@@ -254,6 +258,32 @@ SettingsWindow : Window {
                     wrapMode: Text.WordWrap
                     font.pixelSize: Cfg.fontPx - 1
                     color: Theme.labelSecondary
+                }
+
+                // Back to its default: shown for a setting that is not at it.
+                Rectangle {
+                    visible: model.changed
+                    x: sw.ctlBoxX - 34
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 26
+                    height: 26
+                    radius: Theme.controlRadius
+                    color: resetArea.containsMouse ? Theme.rowPressed : "transparent"
+                    Text {
+                        anchors.centerIn: parent
+                        text: "\u21BA"   // an anticlockwise arrow: back
+                        font.pixelSize: Cfg.fontPx
+                        color: Theme.labelSecondary
+                    }
+                    MouseArea {
+                        id: resetArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        ToolTip.text: qsTr("Reset to default")
+                        ToolTip.visible: !Cfg.hideTooltips && containsMouse
+                        ToolTip.delay: 500
+                        onClicked: { SettingsUi.reset(model.key) }
+                    }
                 }
 
                 // The control, in a box of its own at the right.

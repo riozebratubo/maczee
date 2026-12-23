@@ -52,6 +52,7 @@ dil_app(
         src/store.cpp
         src/tasks.cpp
         src/thumbs.mm
+        src/work.cpp
         src/workarea.cpp
     # maczee.db: every statement, checked against the schema when dilc builds.
     QUERIES   ${CMAKE_CURRENT_SOURCE_DIR}/src/maczee.qry

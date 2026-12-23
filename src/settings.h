@@ -41,6 +41,8 @@ void set_color(const char* key, uint32_t rgb);
 void set_text(const char* key, const std::string& v);
 void reset(const char* key);
 void reset_all();
+// Whether the setting holds its default (never changed, or reset).
+bool is_default(const char* key);
 
 // The theme's colours as the Look global has them (globals.dil), for what
 // C++ draws itself: the window previews (thumbs.cpp). 0xRRGGBB each.

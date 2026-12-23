@@ -29,6 +29,11 @@ AppsMenuWindow : Window {
     readonly property bool isClassic: (Cfg.appMenuLayout == AppMenuLayout.Classic || Cfg.appMenuLayout == AppMenuLayout.ClassicRounded)
     readonly property real panelW: menu.isClassic ? Cfg.appMenuClassicPanelWidth.value : 0
     property real sideW: Cfg.appMenuSidebarEnabled && !menu.isClassic ? Cfg.appMenuSidebarWidth.value : 0
+    // The sidebar's pictures with its width: 16 in a sidebar 40 wide, smaller
+    // in a narrow one.
+    readonly property real sideGlyph: Math.max(12, Math.min(16, Math.round(menu.sideW * 0.45)))
+    // The apps' own column: the list's width, or the grid's whole tiles.
+    readonly property real appsW: menu.isGrid ? menu.cellW * menu.gridCols : Cfg.appMenuWidth.value
     // The search box's room: 40, or what the field itself takes when that is
     // more (a style's field with its text size: cupertino's at a large text
     // ran down over the list; 2026-12-03).
@@ -59,8 +64,12 @@ AppsMenuWindow : Window {
     // kept its old answer when a folder and what was shown before it had as
     // many rows, and Esc closed the menu instead of going up (winzee
     // 2026-12-11 b review).
+    // Classic's "All programs" and its Back: rows that show another list.
+    function listSwitch(kind: AppRowKind) -> bool {
+        return kind == AppRowKind.AllPrograms || kind == AppRowKind.ClassicBack
+    }
     function inGridFolder() -> bool {
-        return menu.isGrid && menu.rows.count > 0 && menu.rows.get(0).key == "b:"
+        return menu.isGrid && menu.rows.count > 0 && menu.rows.get(0).kind == AppRowKind.GridBack
     }
     width: menu.sideW + (menu.isGrid ? menu.cellW * menu.gridCols : Cfg.appMenuWidth.value) + menu.panelW
     // The list's: appMenuMaxHeight at most, rounded down to whole rows -- at
@@ -161,7 +170,7 @@ AppsMenuWindow : Window {
                 height: menu.sideW
                 color: ownArea.containsMouse ? Look.menuHover : "transparent"
                 radius: Theme.controlRadius
-                Glyph { anchors.centerIn: parent; name: "settings"; size: 16; color: Look.text }
+                Glyph { anchors.centerIn: parent; name: "settings"; size: menu.sideGlyph; color: Look.text }
                 MouseArea {
                     id: ownArea
                     anchors.fill: parent
@@ -182,7 +191,7 @@ AppsMenuWindow : Window {
                 height: menu.sideW
                 color: explorerArea.containsMouse ? Look.menuHover : "transparent"
                 radius: Theme.controlRadius
-                Glyph { anchors.centerIn: parent; name: "finder"; size: 16; color: Look.text }
+                Glyph { anchors.centerIn: parent; name: "finder"; size: menu.sideGlyph; color: Look.text }
                 // Named, as the Maczee settings button above: the icons alone
                 // left two gears to tell apart (2026-11-29 review).
                 MouseArea {
@@ -201,7 +210,7 @@ AppsMenuWindow : Window {
                 height: menu.sideW
                 color: settingsArea.containsMouse ? Look.menuHover : "transparent"
                 radius: Theme.controlRadius
-                Glyph { anchors.centerIn: parent; name: "gear"; size: 16; color: Look.text }
+                Glyph { anchors.centerIn: parent; name: "gear"; size: menu.sideGlyph; color: Look.text }
                 MouseArea {
                     id: settingsArea
                     anchors.fill: parent
@@ -218,7 +227,7 @@ AppsMenuWindow : Window {
                 height: menu.sideW
                 color: powerArea.containsMouse ? Look.menuHover : "transparent"
                 radius: Theme.controlRadius
-                Glyph { anchors.centerIn: parent; name: "power"; size: 16; color: Look.text }
+                Glyph { anchors.centerIn: parent; name: "power"; size: menu.sideGlyph; color: Look.text }
                 MouseArea {
                     id: powerArea
                     anchors.fill: parent
@@ -244,7 +253,9 @@ AppsMenuWindow : Window {
             x: menu.sideW + Cfg.appMenuPadding.value
             // Under the apps in the classic layouts, as Windows 7's.
             y: menu.isClassic ? parent.height - menu.searchH : Cfg.appMenuPadding.value
-            width: Cfg.appMenuWidth.value - 2 * Cfg.appMenuPadding.value
+            // The apps' column's width: the grid's is whole tiles, a little
+            // less than appMenuWidth.
+            width: menu.appsW - 2 * Cfg.appMenuPadding.value
             height: Math.max(0, menu.searchH - Cfg.appMenuPadding.value)
             placeholderText: qsTr("Type to search")
             font.pixelSize: Cfg.appMenuFontPx
@@ -265,11 +276,11 @@ AppsMenuWindow : Window {
                     // number -- another row, or past the end, where nothing
                     // was highlighted.
                     let k = menu.rows.get(menu.sel).key
-                    let other = k == "A:" || k == "B:" || (menu.isGrid && menu.rows.get(menu.sel).folder)
+                    let other = menu.listSwitch(menu.rows.get(menu.sel).kind) || (menu.isGrid && menu.rows.get(menu.sel).folder)
                     AppsMenu.activate(k)
                     if (other && menu.rows.count > 0) {
-                        let top = menu.rows.get(0).key
-                        menu.sel = (top == "b:" || top == "B:") && menu.rows.count > 1 ? 1 : 0
+                        let top = menu.rows.get(0).kind
+                        menu.sel = (top == AppRowKind.GridBack || top == AppRowKind.ClassicBack) && menu.rows.count > 1 ? 1 : 0
                         menu.showSel()
                     }
                 } else {
@@ -307,7 +318,7 @@ AppsMenuWindow : Window {
             // open in the grid, goes up; else closes.
             Keys.onEscapePressed: {
                 if (search.text != "") { search.text = "" }
-                else if (menu.inGridFolder()) { AppsMenu.activate("b:"); menu.sel = -1 }
+                else if (menu.inGridFolder()) { AppsMenu.activate(menu.rows.get(0).key); menu.sel = -1 }
                 else { AppsMenu.close() }
             }
 
@@ -387,15 +398,15 @@ AppsMenuWindow : Window {
                 // name that points down while it is open.
                 // Classic's "All programs" and its Back: an arrow, not a folder.
                 Glyph {
-                    visible: model.key == "A:" || model.key == "B:"
+                    visible: menu.listSwitch(model.kind)
                     x: Cfg.appMenuPadding.value + 6
                     anchors.verticalCenter: parent.verticalCenter
-                    name: model.key == "A:" ? "chevron_right" : "chevron_left"
+                    name: model.kind == AppRowKind.AllPrograms ? "chevron_right" : "chevron_left"
                     size: 12
                     color: Look.text
                 }
                 Glyph {
-                    visible: model.folder && model.key != "A:" && model.key != "B:"
+                    visible: model.folder && !menu.listSwitch(model.kind)
                     x: Cfg.appMenuPadding.value + model.depth * 16 + 4
                     anchors.verticalCenter: parent.verticalCenter
                     name: "folder"
@@ -403,7 +414,7 @@ AppsMenuWindow : Window {
                     color: Look.folder
                 }
                 Glyph {
-                    visible: model.folder && model.key != "A:" && model.key != "B:"
+                    visible: model.folder && !menu.listSwitch(model.kind)
                     anchors.right: parent.right
                     anchors.rightMargin: Cfg.appMenuPadding.value + 4
                     anchors.verticalCenter: parent.verticalCenter
@@ -451,7 +462,7 @@ AppsMenuWindow : Window {
                             // highlight was left on another row) -- none once
                             // "All programs" or Back shows another list.
                             if (model.folder && menu.sel >= 0) {
-                                menu.sel = model.key == "A:" || model.key == "B:" ? -1 : index
+                                menu.sel = menu.listSwitch(model.kind) ? -1 : index
                             }
                             AppsMenu.activate(model.key)
                         }
@@ -491,10 +502,21 @@ AppsMenuWindow : Window {
             height: parent.height
             color: Look.buttonBg
 
-            Column {
+            // Within the room above Shut down, scrolled when the menu is too
+            // short for them all.
+            Flickable {
+                id: placesScroll
                 x: 6
                 y: 10
                 width: panel.width - 12
+                height: Math.max(0, panel.height - 10 - 52)
+                clip: true
+                flickableDirection: Flickable.VerticalFlick
+                contentHeight: placesColumn.height
+                ScrollBar.vertical: ScrollBar {}
+            Column {
+                id: placesColumn
+                width: placesScroll.width
                 spacing: 2
                 Repeater {
                     model: menu.placeNames.length
@@ -521,6 +543,7 @@ AppsMenuWindow : Window {
                         }
                     }
                 }
+            }
             }
 
             // Shut down, and beside it the arrow to the other choices. The
@@ -628,9 +651,9 @@ AppsMenuWindow : Window {
                     visible: model.folder
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 12 + (32 - height) / 2
-                    name: model.key == "b:" ? "back" : "folder"
-                    size: model.key == "b:" ? 20 : 28
-                    color: model.key == "b:" ? Look.text : Look.folder
+                    name: model.kind == AppRowKind.GridBack ? "back" : "folder"
+                    size: model.kind == AppRowKind.GridBack ? 20 : 28
+                    color: model.kind == AppRowKind.GridBack ? Look.text : Look.folder
                 }
                 Text {
                     x: 4
