@@ -665,7 +665,16 @@ void heal_pins()
                 changed = true;
             }
         if (changed)
-            store::set_pins(store::MenuPins, list, pins);
+        {
+            // The app it became pinned already ("Photo.app" and "Photo
+            // 2.app" both pinned, the first removed): once, not twice.
+            std::vector<std::string> once;
+            for (auto& p : pins)
+                if (std::none_of(once.begin(), once.end(),
+                                 [&p](const std::string& have) { return store::same_path(have, p); }))
+                    once.push_back(std::move(p));
+            store::set_pins(store::MenuPins, list, once);
+        }
     }
     pins::heal(&renamed_to);
 }

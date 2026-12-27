@@ -1459,8 +1459,15 @@ void heal(std::string (*renamed)(const std::string&))
                 }
                 if (touched)
                 {
-                    t       = build_group(g);
-                    changed = true;
+                    // The app one became in the group already: once (apps.cpp heal_pins).
+                    std::vector<std::string> once;
+                    for (auto& c : g.children)
+                        if (std::none_of(once.begin(), once.end(),
+                                         [&c](const std::string& have) { return store::same_path(have, c); }))
+                            once.push_back(std::move(c));
+                    g.children = std::move(once);
+                    t          = build_group(g);
+                    changed    = true;
                 }
             }
             else if (std::string now = renamed(t); !now.empty())
@@ -1473,7 +1480,16 @@ void heal(std::string (*renamed)(const std::string&))
         }
         if (changed)
         {
-            store::set_pins(store::BarPins, list, pins);
+            // ...and on the bar: a pin healed into an app pinned there already
+            // made two pins of it. Groups are each their own token, kept.
+            std::vector<std::string> once;
+            for (auto& t : pins)
+                if (is_group_token(t) ||
+                    std::none_of(once.begin(), once.end(), [&t](const std::string& have) {
+                        return !is_group_token(have) && store::same_path(have, t);
+                    }))
+                    once.push_back(std::move(t));
+            store::set_pins(store::BarPins, list, once);
             any = true;
         }
     }

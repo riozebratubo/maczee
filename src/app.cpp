@@ -13,6 +13,7 @@
 #include "src/settings.h"
 #include "src/settings_ui.h"
 #include "src/tr.h"
+#include "src/work.h"
 #include "src/workarea.h"
 
 #include "api_host.dil.h"
@@ -268,10 +269,39 @@ void apply_hotkey()
 // registered again at every start, whatever was chosen there.
 constexpr const char* kLoginMeta = "login_item";
 
+// maczee.db not opened, or a damaged one set aside: what it means, told.
+void tell_store_problem()
+{
+    const store::OpenProblem p = store::open_problem();
+    const std::string file = store::folder() + "/maczee.db";
+    std::string text;
+    if (p == store::OpenProblem::Replaced)
+        text = tr("Maczee's settings file was damaged. It was kept beside the new one, as maczee.db.damaged-..., and "
+                  "Maczee started with its default settings.");
+    else if (p == store::OpenProblem::Newer)
+        text = tr("Maczee's settings file was written by a newer version of Maczee. This version leaves it alone: it "
+                  "runs with its default settings, and nothing you change will be kept. Use the newer Maczee, or "
+                  "move the file away.");
+    else
+        text = tr("Maczee's settings file could not be opened. It runs with its default settings, and nothing you "
+                  "change will be kept. The log says why.");
+    mac::ask(tr("Maczee's settings"), text + "\n\n" + file, { tr("OK") }, false);
+}
+
 void apply_login_item(bool starting = false)
 {
     const bool want       = ui::Cfg::launchAtLogin();
     const bool registered = store::meta(kLoginMeta) == "1";
+    // Off, while a registration still waits for the user's approval (System
+    // Settings > Login Items): not "enabled", so it passed for off already
+    // and stayed listed there -- approved later, Maczee opened at login with
+    // the setting off.
+    if (!want && mac::login_item_status() == 2)
+    {
+        mac::set_login_item(false);
+        store::set_meta(kLoginMeta, "");
+        return;
+    }
     if (mac::login_item_enabled() == want)
     {
         if (registered != want)
@@ -399,8 +429,12 @@ void start()
     api::connect();
 
     // maczee.db: the settings over their defaults. Without the file it still runs.
-    store::open();
+    const bool stored = store::open();
     settings::load();
+    // Not opened (or a damaged one replaced): said, once the bars are up --
+    // it ran as ever, kept nothing, and only the log told.
+    if (store::open_problem() != store::OpenProblem::None)
+        dil::after(1500, [] { tell_store_problem(); });
     sync_marker();   // the Dock a crash before left hidden, if any
 
     tasks::start();
@@ -414,7 +448,7 @@ void start()
     watch_window_access();
     // The first start: the permission that makes a button per window asked
     // for (macOS shows its own prompt, once).
-    if (store::meta("asked_access").empty())
+    if (stored && store::meta("asked_access").empty())
     {
         store::set_meta("asked_access", "1");
         dil::after(1500, [] { engine::accessibility_trusted(true); });
@@ -437,7 +471,14 @@ void start()
             apply_dock_hotkey();
             apply_login_item();
             workarea::set_enabled(ui::Cfg::keepWindowsOffBar());
+            workarea::bars_changed();
         }
+        // The bars at another edge, of another size, or on other screens:
+        // the windows now under one moved off it (only a new screen's bars
+        // had them looked at again).
+        else if (key == "position" || key == "thickness" || key == "uiScale" || key == "taskbarMonitorMode" ||
+                 key == "leftRightHeight" || key == "showTitlesOnVertical")
+            workarea::bars_changed();
         else if (key == "hideDock")
         {
             apply_dock();
@@ -468,6 +509,11 @@ void start()
     mac::on_will_terminate([] {
         wind_down(false, mac::powering_off() && ui::Cfg::hideDock() && ui::Cfg::launchAtLogin() &&
                              mac::login_item_enabled());
+        // The work off the frame thread told the end has come, and waited
+        // for a moment: main.cpp's finish() is never reached on this way out
+        // (DIL's run does not return), and a scan handed its result to a
+        // process already taking itself down.
+        work::finish(1000);
     });
     mac::on_reopen([] { open_settings(); });
 }
@@ -565,7 +611,10 @@ void place_floating_bar(const std::string& screen, double ratio)
     const long w = std::lround(dp_points(ui::Cfg::floatWidth().value));
     const long thick = std::lround(dp_points(ui::Cfg::thickness().value));
     const RECT at = on_screen(ui::Cfg::floatX(), ui::Cfg::floatY(), w, thick);
-    own_window_move(h, at.left, at.top);
+    // Its size too: nothing else gives a floating bar's window one (DIL docks
+    // the four edges only), and it kept the docked bar's -- the width and the
+    // thickness settings did nothing.
+    own_window_place(h, at.left, at.top, w, thick);
 }
 
 void move_floating_bar(const std::string& screen, double dx, double dy, double ratio, bool save)

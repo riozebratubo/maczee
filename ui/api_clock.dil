@@ -2,10 +2,6 @@
 
 global Clock controller
 {
-    // winzee's do-not-disturb mark by the clock: always off on macOS, whose
-    // Focus state no public API tells another app.
-    readonly property bool quietHours: false
-
     // Maczee's own calendar asked for from the keyboard (Win+N): the bar on
     // `monitor` (its Screen.name) opens it.
     signal calendarAsked(monitor: string)
@@ -33,9 +29,6 @@ global Clock controller
     function timeWithSeconds() -> string reads(tick)
     function openNotifications()
     function openDateTimeSettings()
-    // A Windows flyout in front (Quick Settings, the Notification Center)
-    // closed, as a click on Windows' own taskbar closes it.
-    function dismissWindowsFlyout() -> bool
     // The language indicator's menu (Winzee's): the installed layouts, the
     // one in use, a pick switches the window in front.
     function languages() -> list<string> reads(tick)

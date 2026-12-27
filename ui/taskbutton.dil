@@ -181,20 +181,6 @@ TaskButton : Item {
         stackMenu.close()
         winMenu.show(entryKey, btn.key)
     }
-    Connections {
-        target: Tasks
-        onMenuAsked: {
-            if (monitor != btn.screen || taskKey != btn.key) { return }
-            // Behind "+N": not on the bar -- the bar opens its menu from "+N".
-            if (btn.inMore) { return }
-            if (kind == MenuKind.WindowMenu) { btn.openWindowMenu() }
-            else if (kind == MenuKind.StackColumn && btn.rep) {
-                // Win+digit on a stack button: its column, as a click opens it.
-                btn.openColumn()
-                btn.columnByClick = true
-            }
-        }
-    }
 
     // A drag (left button, past 6 px, reorderTaskButtons): the button's face
     // follows the pointer along the bar (kept within the row: dragMin..dragMax
@@ -252,10 +238,15 @@ TaskButton : Item {
     // the hover colour, a 1 px outline round each.
     Rectangle {
         id: face
-        x: btn.vertical ? 0 : btn.offset
-        y: btn.inset + (btn.vertical ? btn.offset : 0)
-        width: btn.width
-        height: btn.height - 2 * btn.inset
+        // `inset` in from the bar's two edges -- across the bar, whichever
+        // way it runs: on a left or right bar it was taken off the button's
+        // length instead, the face ran edge to edge across the bar (the pins
+        // beside it stand in from it) and the buttons stood 4 further apart
+        // than the gap set.
+        x: btn.vertical ? btn.inset : btn.offset
+        y: btn.vertical ? btn.offset : btn.inset
+        width: btn.vertical ? btn.width - 2 * btn.inset : btn.width
+        height: btn.vertical ? btn.height : btn.height - 2 * btn.inset
         // Corner radius: Default (-1) is the theme's own.
         radius: (Cfg.buttonOutlineRadius.value < 0 ? Theme.controlRadius : Cfg.buttonOutlineRadius.value)
         // The window in front wins over hover, a hovered one a shade off the
@@ -393,7 +384,7 @@ TaskButton : Item {
         // title short ("..."), and no preview says it (showThumbnails off):
         // nothing named the window, or not all of its title (2026-11-29 review).
         ToolTip.text: btn.title
-        ToolTip.visible: !Cfg.taskButtonTooltipsOff && containsMouse && (btn.iconOnly || titleText.truncated) && !Cfg.showThumbnails && btn.title != ""
+        ToolTip.visible: !Cfg.taskButtonTooltipsOff && containsMouse && (btn.iconOnly || titleText.truncated) && (!Cfg.showThumbnails || btn.minimized) && btn.title != ""
                          && !btn.moved && !stackMenu.opened
                          // Not over its own menus: the tip came up on them (as the pins', bar.dil).
                          && !winMenu.opened && !stackMenuOwn.opened && !closeAllAsk.opened
@@ -487,30 +478,30 @@ TaskButton : Item {
     BarMenu {
         id: stackMenuOwn
         MenuItem {
-            text: dTr("Pop first")
+            text: dTr("Pop First")
             onTriggered: { Tasks.stackPop(btn.key, true) }
         }
         MenuItem {
-            text: dTr("Open all")
+            text: dTr("Open All")
             onTriggered: { Tasks.stackOpenAll(btn.key) }
         }
         MenuItem {
-            text: dTr("Hide all")
+            text: dTr("Hide All")
             onTriggered: { Tasks.stackHideAll(btn.key) }
         }
         MenuItem {
-            text: dTr("Pop last")
+            text: dTr("Pop Last")
             onTriggered: { Tasks.stackPop(btn.key, false) }
         }
         // Closing them all is asked first (closeAllAsk).
         MenuItem {
-            text: dTr("Close all...")
+            text: dTr("Close All…")
             onTriggered: { btn.askCloseAll() }
         }
         MenuSeparator {}
         // Its windows spread on the bar where it was, in its order.
         MenuItem {
-            text: dTr("Break the stack")
+            text: dTr("Break the Stack")
             onTriggered: { Tasks.breakStack(btn.key) }
         }
     }
@@ -527,7 +518,7 @@ TaskButton : Item {
             text: dTr("Close the stack's %1 windows?").arg(btn.stackCount)
         }
         MenuItem {
-            text: dTr("Close all")
+            text: dTr("Close All")
             onTriggered: { Tasks.stackCloseAll(btn.key) }
         }
         MenuItem {

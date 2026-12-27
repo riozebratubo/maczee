@@ -195,6 +195,20 @@ std::unordered_map<HWND, std::string> g_apps;
 // while the window server knows it, on a Space or not (update_order).
 std::unordered_set<HWND> g_last_minimized;
 
+// The windows the bar asked to close (Close window, Close all, a middle
+// click), and when: one of them gone from the tracker's list is closed, not
+// "minimized, kept while it is known" -- an app that keeps its closed
+// windows left such a button's place, and its stack, behind (update_order).
+std::unordered_map<HWND, std::chrono::steady_clock::time_point> g_close_asked;
+
+void ask_close(HWND h)
+{
+    g_close_asked[h] = std::chrono::steady_clock::now();
+    engine::window_close(h);
+}
+
+void refresh_soon();
+
 // Bumped whenever a window's app (app_of's answer) is new: what the pins'
 // stepping aside and the saved order depend on (refresh_all).
 uint32_t g_app_gen = 0;
@@ -413,8 +427,15 @@ void normalize_stacks()
         if (count[id] == 1)
             if (auto a = g_stackAnchor.find(id); a != g_stackAnchor.end())
             {
-                g_dissolved[id] = a->second;
-                if (a->second != key_of(h) && !WindowTracker::instance().find(hwnd_of(a->second)))
+                // The anchor's own window still open and not the one left
+                // (it was popped out, the other stays): the stack's button
+                // goes on as the window left, by that window's own key --
+                // named by the anchor, it became the popped window's row,
+                // and the window that never left grew in anew.
+                const bool anchor_left = a->second != key_of(h) &&
+                                         WindowTracker::instance().find(hwnd_of(a->second)) != nullptr;
+                g_dissolved[id] = anchor_left ? key_of(h) : a->second;
+                if (a->second != key_of(h) && !anchor_left)
                     g_heirs[key_of(h)] = a->second;
             }
     for (auto it = g_stackOf.begin(); it != g_stackOf.end();)
@@ -661,6 +682,16 @@ void update_order()
         {
             s_on_space.clear();
             s_live = live;
+            // Looked at once more when the windows are other ones: a window
+            // just closed may still be on its Space for a moment (above),
+            // and nothing asked again -- it kept its place, and a stack of
+            // two its stack button, until some other window came or went.
+            static int s_gen = 0;
+            const int  mine  = ++s_gen;
+            dil::after(2500, [mine] {
+                if (mine == s_gen)
+                    refresh_soon();
+            });
         }
         const auto now_t    = std::chrono::steady_clock::now();
         auto       on_space = [&](HWND h) {
@@ -676,8 +707,16 @@ void update_order()
         {
             const auto known = window_server::owners(away);
             for (HWND h : away)
-                if (!known.count(h) || (!g_last_minimized.count(h) && on_space(h) == 0))
+            {
+                // Minimized when last listed: kept while it is known -- but
+                // not one the bar itself was just asked to close.
+                bool minimized = g_last_minimized.count(h) != 0;
+                if (auto asked = g_close_asked.find(h);
+                    asked != g_close_asked.end() && now_t - asked->second < std::chrono::seconds(30))
+                    minimized = false;
+                if (!known.count(h) || (!minimized && on_space(h) == 0))
                     closed.insert(h);
+            }
         }
         else
             s_on_space.clear();
@@ -707,6 +746,10 @@ void update_order()
         it = kept.count(it->first) || WindowTracker::instance().find(it->first) ? std::next(it) : g_apps.erase(it);
     for (auto it = g_last_minimized.begin(); it != g_last_minimized.end();)
         it = kept.count(*it) || WindowTracker::instance().find(*it) ? std::next(it) : g_last_minimized.erase(it);
+    for (auto it = g_close_asked.begin(); it != g_close_asked.end();)
+        it = kept.count(it->first) && std::chrono::steady_clock::now() - it->second < std::chrono::seconds(30)
+                 ? std::next(it)
+                 : g_close_asked.erase(it);
     normalize_stacks();
 }
 
@@ -1879,7 +1922,7 @@ void stack_close_all(const std::string& key)
     // Those shown: one away on another Space is not on the column the user
     // said yes to.
     for (HWND h : shown_members_of(id))
-        engine::window_close(h);
+        ask_close(h);
 }
 
 // ---- Force quit
@@ -1913,7 +1956,7 @@ void end_task(const std::string& target)
     engine::app_quit(pid, true);
 }
 
-void close(const std::string& key) { engine::window_close(hwnd_of(key)); }
+void close(const std::string& key) { ask_close(hwnd_of(key)); }
 
 bool is_primary(const std::string& screen) { return screen == primary_screen(); }
 

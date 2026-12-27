@@ -60,6 +60,10 @@ BarWindow : AppBarWindow {
     // (dragTo). (It was a dimmed pin and a marker line; the user's choice,
     // 2026-11-28.)
     property real pinSize: Cfg.thickness.value - 4
+    // The bar's own glyphs (apps, more, a group's grid) grow with its
+    // thickness: fixed at 16 or 18, they were specks on a thick bar and
+    // crowded a thin one.
+    readonly property real glyphScale: Math.max(0.8, Math.min(2.0, Cfg.thickness.value / 40.0))
     property real pinStep: bar.pinSize + Cfg.pinnedSpacing.value   // a pin and the gap after it
     property int  dragFrom: -1
     property int  dragTo: -1
@@ -141,7 +145,7 @@ BarWindow : AppBarWindow {
     // What the far end takes along the bar: the clock and the language.
     // (No notification area: macOS keeps status items in its menu bar.)
     property real rightWidth: bar.vertical
-        ? clockBox.height + langBox.height
+        ? clockBox.height + langBox.height + (Cfg.showRightClickGap ? 20 : 0)   // the gap on a left or right bar too
         : (Cfg.showClock ? Cfg.clockWidth.value : 0) + langBox.width + (Cfg.showRightClickGap ? 20 : 0)
     // A task button's size along a vertical bar (across a horizontal one it
     // shares the room).
@@ -403,17 +407,16 @@ BarWindow : AppBarWindow {
     // it would go to.
     property int  taskDragFrom: -1
     property int  taskDragTo: -1
-    // Win+T is on a button behind "+N": the "+N" outlined. Read from the rows
-    // as a button's `chosen` changes (chosenTick) or the buttons that fit do,
-    // as moreFlashing is. (It was the chosen button's key, set and cleared by
-    // that button: one that went while chosen -- its window closed with Win
-    // still held -- never cleared it, and "+N" stayed outlined.)
-    property int  chosenTick: 0
-    property bool moreChosen: bar.chosenFrom(bar.taskShown, bar.tasks.count, bar.chosenTick)
-    function chosenFrom(first: int, count: int, tick: int) -> bool {
+    // The window in front is behind "+N": the "+N" drawn as the button in
+    // front, as its own would be -- nothing on the bar was lit for it. Read
+    // from the rows as a button's `active` changes (activeTick) or the
+    // buttons that fit do, as moreFlashing is.
+    property int  activeTick: 0
+    property bool moreActive: bar.activeFrom(bar.taskShown, bar.tasks.count, bar.activeTick)
+    function activeFrom(first: int, count: int, tick: int) -> bool {
         let i = first
         while (i < count) {
-            if (bar.tasks.get(i).chosen) { return true }
+            if (bar.tasks.get(i).active) { return true }
             i = i + 1
         }
         return false
@@ -567,7 +570,7 @@ BarWindow : AppBarWindow {
             Glyph {
                 anchors.centerIn: parent
                 name: "apps"   // Winzee's 3x3 grid (Segoe Fluent Icons' ViewAll)
-                size: 18
+                size: Math.round(18 * bar.glyphScale)
                 color: Look.text
             }
 
@@ -576,6 +579,10 @@ BarWindow : AppBarWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 onClicked: { AppsMenu.toggle(bar.screenName) }
+                // Named, as the pins and the "more" beside it are.
+                ToolTip.text: dTr("Apps")
+                ToolTip.visible: !Cfg.barTooltipsOff && containsMouse && !AppsMenu.open
+                ToolTip.delay: 500
             }
         }
 
@@ -637,7 +644,10 @@ BarWindow : AppBarWindow {
                         Image {
                             visible: model.icon != ""
                             anchors.centerIn: parent
-                            width: Math.max(16, Math.min(Cfg.pinnedIconSize.value, pin.width - 8))   // Pinned icon size, within the bar
+                            // Pinned icon size, within its pin both ways: on a left or right
+                            // bar with titles the pin is as wide as the bar and only
+                            // pinSize long, and a larger icon ran over its neighbours.
+                            width: Math.max(16, Math.min(Cfg.pinnedIconSize.value, Math.min(pin.width, pin.height) - 8))
                             height: width
                             source: model.icon
                             sourceSize.width: Math.round(width * Screen.devicePixelRatio)
@@ -649,7 +659,7 @@ BarWindow : AppBarWindow {
                             visible: model.icon == ""
                             anchors.centerIn: parent
                             name: "grid"
-                            size: 16
+                            size: Math.round(16 * bar.glyphScale)
                             color: Look.text
                         }
                     }
@@ -696,16 +706,6 @@ BarWindow : AppBarWindow {
                     function openGroupMenu() {
                         pin.noteMenu()
                         groupMenu.openFromBar()
-                    }
-                    // Asked from the keyboard (src/tasks.cpp win_key).
-                    Connections {
-                        target: Tasks
-                        onMenuAsked: {
-                            if (monitor != bar.screenName || pinAt != pin.pinIndex) { return }
-                            if (index >= bar.pinShown) { return }   // behind "more": pinMore opens it
-                            if (kind == MenuKind.PinMenu) { pin.openPinMenu() }
-                            else if (kind == MenuKind.GroupApps) { pin.openGroupMenu() }
-                        }
                     }
 
                     MouseArea {
@@ -949,7 +949,7 @@ BarWindow : AppBarWindow {
             Glyph {
                 anchors.centerIn: parent
                 name: "more"   // winzee's Segoe Fluent Icons: More
-                size: 16
+                size: Math.round(16 * bar.glyphScale)
                 color: Look.text
             }
             MouseArea {
@@ -964,24 +964,6 @@ BarWindow : AppBarWindow {
                 onClicked: { pinMoreMenu.openFromBar() }
             }
 
-            // A hidden pin's menu asked from the keyboard (Win+Alt+digit; a
-            // group's apps by Win+digit: src/tasks.cpp win_key): opened here,
-            // its own button not being on the bar.
-            Connections {
-                target: Tasks
-                onMenuAsked: {
-                    if (monitor != bar.screenName || pinAt < 0) { return }
-                    let i = bar.pinShown
-                    while (i < bar.pins.count) {
-                        if (bar.pins.get(i).at == pinAt) {
-                            if (kind == MenuKind.PinMenu) { pinMore.showItemMenu(i) }
-                            else if (kind == MenuKind.GroupApps) { pinMore.showGroup(i) }
-                            return
-                        }
-                        i = i + 1
-                    }
-                }
-            }
 
             BarMenu {
                 id: pinMoreMenu
@@ -1014,27 +996,133 @@ BarWindow : AppBarWindow {
                 }
             }
 
-            // A hidden group's apps: as read when it was picked.
+            // A hidden group's apps, as a group on the bar shows its own
+            // (the pin's groupMenu above): its icons-only grid and columns,
+            // each app's own menu on a right click, dragged to reorder. It
+            // was a plain list of names: the group's options did nothing
+            // there, and its apps had no menu and no order to change.
+            // As read when it was picked, and again after each change.
+            property int          groupAt: -1
+            property string       groupToken: ""
             property list<string> groupPaths: []
             property list<string> groupNames: []
             property list<string> groupIcons: []
-            function showGroup(row: int) {
-                if (row < 0 || row >= bar.pins.count) { return }
+            property bool         groupIconsOnly: false
+            property int          groupCols: 1
+            property int          groupDragFrom: -1
+            property int          groupDragTo: -1
+            function groupRefNow() -> PinRef {
+                return PinRef { screen: bar.screenName, at: pinMore.groupAt, token: pinMore.groupToken }
+            }
+            function groupShift(i: int, rowH: real) -> real {
+                return rowH * Reorder.aside(i, pinMore.groupDragFrom, pinMore.groupDragTo)
+            }
+            function groupPlace(i: int) -> int {
+                return i + Reorder.aside(i, pinMore.groupDragFrom, pinMore.groupDragTo)
+            }
+            function loadGroup(row: int) {
                 let p = bar.pins.get(row)
+                pinMore.groupAt = p.at
+                pinMore.groupToken = p.token
                 pinMore.groupPaths = p.childPaths
                 pinMore.groupNames = p.childNames
                 pinMore.groupIcons = p.childIcons
+                pinMore.groupIconsOnly = p.iconsOnly
+                pinMore.groupCols = Math.max(1, Math.min(p.columns, p.childPaths.length))
+                pinMore.groupDragFrom = -1
+                pinMore.groupDragTo = -1
+            }
+            function showGroup(row: int) {
+                if (row < 0 || row >= bar.pins.count) { return }
+                pinMore.loadGroup(row)
                 pinMoreGroup.openFromBar()
+            }
+            // The group at the same place of the saved list, as it is now
+            // (a drag in the popup changes its token and its apps' order).
+            function reloadGroup() {
+                let i = 0
+                while (i < bar.pins.count) {
+                    if (bar.pins.get(i).at == pinMore.groupAt && bar.pins.get(i).group) {
+                        pinMore.loadGroup(i)
+                        return
+                    }
+                    i = i + 1
+                }
+                pinMoreGroup.close()   // gone meanwhile
+            }
+            function moveInHidden(from: int, to: int) {
+                pinMore.groupDragFrom = -1
+                pinMore.groupDragTo = -1
+                if (to == from || from < 0 || from >= pinMore.groupPaths.length) { return }
+                Pins.moveInGroup(pinMore.groupRefNow(), ChildRef { at: from, path: pinMore.groupPaths[from] }, to)
+                pinMore.reloadGroup()
+                groupReload.restart()   // ...and once the rows have followed
+            }
+            Timer {
+                id: groupReload
+                interval: 60
+                onTriggered: { if (pinMoreGroup.opened) { pinMore.reloadGroup() } }
             }
             BarMenu {
                 id: pinMoreGroup
+                menuWidth: pinMore.groupIconsOnly
+                    ? pinMore.groupCols * bar.pinSize + (pinMore.groupCols - 1) * Cfg.pinnedSpacing.value
+                      + pinMoreGroup.leftPadding + pinMoreGroup.rightPadding
+                    : Theme.menuWidth
+                onClosed: {
+                    pinMore.groupDragFrom = -1
+                    pinMore.groupDragTo = -1
+                }
                 Repeater {
-                    model: pinMore.groupPaths.length
-                    delegate: MenuItem {
+                    model: pinMore.groupIconsOnly ? 0 : pinMore.groupPaths.length
+                    delegate: GroupAppRow {
                         text: index < pinMore.groupNames.length ? pinMore.groupNames[index] : ""
                         icon.source: index < pinMore.groupIcons.length ? pinMore.groupIcons[index] : ""
-                        onTriggered: {
-                            if (index < pinMore.groupPaths.length) { Pins.launchPin(pinMore.groupPaths[index], bar.screenName) }
+                        path: index < pinMore.groupPaths.length ? pinMore.groupPaths[index] : ""
+                        screenName: bar.screenName
+                        groupRef: PinRef { screen: bar.screenName, at: pinMore.groupAt, token: pinMore.groupToken }
+                        childAt: index
+                        count: pinMore.groupPaths.length
+                        shift: pinMore.groupShift(index, height)
+                        onDragMoved: (to) => {
+                            pinMore.groupDragFrom = index
+                            pinMore.groupDragTo = to
+                        }
+                        onDragCanceled: {
+                            pinMore.groupDragFrom = -1
+                            pinMore.groupDragTo = -1
+                        }
+                        onDropped: (to) => { pinMore.moveInHidden(index, to) }
+                        onUsed: { pinMoreGroup.close() }
+                    }
+                }
+                Grid {
+                    visible: pinMore.groupIconsOnly
+                    columns: pinMore.groupCols
+                    spacing: Cfg.pinnedSpacing.value
+                    Repeater {
+                        model: pinMore.groupIconsOnly ? pinMore.groupPaths.length : 0
+                        delegate: GroupAppTile {
+                            name: index < pinMore.groupNames.length ? pinMore.groupNames[index] : ""
+                            icon: index < pinMore.groupIcons.length ? pinMore.groupIcons[index] : ""
+                            path: index < pinMore.groupPaths.length ? pinMore.groupPaths[index] : ""
+                            screenName: bar.screenName
+                            groupRef: PinRef { screen: bar.screenName, at: pinMore.groupAt, token: pinMore.groupToken }
+                            childAt: index
+                            count: pinMore.groupPaths.length
+                            cols: pinMore.groupCols
+                            size: bar.pinSize
+                            place: pinMore.groupPlace(index)
+                            onDragMoved: (to) => {
+                                pinMore.groupDragFrom = index
+                                pinMore.groupDragTo = to
+                            }
+                            onDragCanceled: {
+                                pinMore.groupDragFrom = -1
+                                pinMore.groupDragTo = -1
+                            }
+                            onDropped: (to) => { pinMore.moveInHidden(index, to) }
+                            onUsed: { pinMoreGroup.close() }
                         }
                     }
                 }
@@ -1208,7 +1296,7 @@ BarWindow : AppBarWindow {
             Glyph {
                 anchors.centerIn: parent
                 name: "pin"   // winzee's Segoe Fluent Icons: Pin
-                size: 16
+                size: Math.round(16 * bar.glyphScale)
                 color: Look.text
             }
         }
@@ -1300,8 +1388,7 @@ BarWindow : AppBarWindow {
                     moreY: taskMore.y
                     moreW: taskMore.width
                     moreH: taskMore.height
-                    // Win+T on a button behind "+N": the "+N" outlined.
-                    onChosenChanged: { bar.chosenTick = bar.chosenTick + 1 }   // moreChosen read again
+                    onActiveChanged: { bar.activeTick = bar.activeTick + 1 }   // moreActive read again
                     onFlashingChanged: { bar.flashTick = bar.flashTick + 1 }   // moreFlashing read again
                     vertical: bar.vertical
                     // Its place in the row, eased from the old one (not
@@ -1385,21 +1472,26 @@ BarWindow : AppBarWindow {
                  : bar.taskEdge(taskMore.drawnAt + 1, bar.taskShownStep) - bar.taskEdge(taskMore.drawnAt, bar.taskShownStep)
                    - Cfg.taskButtonSpacing.value
             height: bar.vertical ? bar.taskLen : parent.height
-            color: taskMoreArea.containsMouse ? Look.buttonHover : bar.moreFlashing ? Look.attention : "transparent"
+            // The window in front behind it: lit as that window's button
+            // would be (moreActive).
+            color: taskMoreArea.containsMouse ? Look.buttonHover : bar.moreFlashing ? Look.attention
+                 : bar.moreActive ? Look.buttonActive : "transparent"
             radius: bar.cornerR
-            border.width: bar.moreChosen && bar.taskOverflow > 0 ? 2 : 0
-            border.color: Theme.accent
             Text {
                 anchors.centerIn: parent
                 text: "+" + bar.taskOverflow
                 font.pixelSize: Cfg.barFontPx
-                color: bar.moreFlashing && !taskMoreArea.containsMouse ? Look.onAttention : Look.text
+                color: taskMoreArea.containsMouse ? Look.text : bar.moreFlashing ? Look.onAttention
+                     : bar.moreActive ? Look.onAccent : Look.text
             }
             MouseArea {
                 id: taskMoreArea
                 anchors.fill: parent
                 hoverEnabled: true
                 onClicked: { taskMoreMenu.openFromBar() }
+                ToolTip.text: dTr("%1 more windows").arg(bar.taskOverflow)
+                ToolTip.visible: !Cfg.barTooltipsOff && containsMouse && !taskMoreMenu.opened
+                ToolTip.delay: 500
             }
             BarMenu {
                 id: taskMoreMenu
@@ -1443,25 +1535,6 @@ BarWindow : AppBarWindow {
                 id: moreWinMenu
                 anchors.fill: parent
                 screen: bar.screenName
-            }
-            // A hidden button's window menu asked from the keyboard
-            // (Win+Alt+digit, src/tasks.cpp win_key): opened from "+N", as its
-            // entry's right click opens it -- the button itself is not on the
-            // bar (taskbutton.dil leaves it to this).
-            Connections {
-                target: Tasks
-                onMenuAsked: {
-                    if (monitor != bar.screenName || taskKey == "" || kind != MenuKind.WindowMenu) { return }
-                    let i = bar.taskShown
-                    while (i < bar.tasks.count) {
-                        let row = bar.tasks.get(i)
-                        if (row.key == taskKey) {
-                            moreWinMenu.show(Tasks.frontKey(row.key), row.stack > 0 ? row.key : "")
-                            return
-                        }
-                        i = i + 1
-                    }
-                }
             }
         }
 
@@ -1508,16 +1581,6 @@ BarWindow : AppBarWindow {
                     font.pixelSize: Cfg.clockDatePx
                     color: Look.clockDateColor
                 }
-            }
-            // winzee's do-not-disturb moon in the clock's corner: never shown
-            // on macOS (Clock.quietHours, api_clock.dil).
-            Glyph {
-                visible: Clock.quietHours && Cfg.showDoNotDisturb
-                x: parent.width - width - 2
-                y: 2
-                name: "moon"   // QuietHours
-                size: 9
-                color: Look.clockDateColor
             }
             MouseArea {
                 id: clockArea
@@ -1573,7 +1636,7 @@ BarWindow : AppBarWindow {
                 }
                 MenuSeparator {}
                 MenuItem {
-                    text: dTr("Date and time settings")
+                    text: dTr("Date & Time Settings…")
                     onTriggered: { Clock.openDateTimeSettings() }
                 }
             }
@@ -1627,7 +1690,7 @@ BarWindow : AppBarWindow {
                 }
                 MenuSeparator {}
                 MenuItem {
-                    text: dTr("Language settings")
+                    text: dTr("Keyboard Settings…")
                     onTriggered: { Clock.languageSettings() }
                 }
             }
@@ -1644,9 +1707,6 @@ BarWindow : AppBarWindow {
             property real pressY: 0
             property bool moving: false
             onPressed: (mouse) => {
-                // A press on the empty bar closes a Windows flyout in front,
-                // as on Windows' own taskbar (the bar never takes activation).
-                Clock.dismissWindowsFlyout()
                 moving = bar.floating && mouse.button == Dil.LeftButton
                 pressX = mouse.x
                 pressY = mouse.y
@@ -1689,11 +1749,11 @@ BarWindow : AppBarWindow {
             // window on screen only, titled by its app: the way to grant it.
             MenuItem {
                 visible: !Host.windowAccess
-                text: dTr("Allow window access...")
+                text: dTr("Allow Window Access…")
                 onTriggered: { Host.askWindowAccess() }
             }
             MenuItem {
-                text: dTr("Search apps...")
+                text: dTr("Search Apps…")
                 onTriggered: { AppsMenu.action(AppsAction.Run) }
             }
             MenuItem {
@@ -1717,24 +1777,24 @@ BarWindow : AppBarWindow {
             }
             MenuSeparator {}
             MenuItem {
-                text: dTr("Pin an app...")
+                text: dTr("Pin an App…")
                 onTriggered: { Pins.askPinProgram(bar.screenName) }
             }
             MenuItem {
-                text: dTr("New pinned group...")
+                text: dTr("New Pinned Group…")
                 onTriggered: { Pins.newGroup(bar.screenName) }
             }
             MenuItem {
-                text: dTr("Search the disk for other apps")
+                text: dTr("Search the Disk for Other Apps")
                 onTriggered: { Host.scanForApps() }
             }
             MenuItem {
-                text: dTr("Rebuild icon cache")
+                text: dTr("Rebuild Icon Cache")
                 onTriggered: { Host.rebuildIcons() }
             }
             MenuSeparator {}
             MenuItem {
-                text: dTr("Settings...")
+                text: dTr("Settings…")
                 onTriggered: { Host.openSettings() }
             }
             MenuSeparator {}
@@ -1747,7 +1807,7 @@ BarWindow : AppBarWindow {
                 onTriggered: { Host.quit() }
             }
             MenuItem {
-                text: dTr("Uninstall Maczee...")
+                text: dTr("Uninstall Maczee…")
                 onTriggered: { Host.uninstall() }
             }
         }

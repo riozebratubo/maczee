@@ -69,20 +69,20 @@ WindowMenu : Item {
         // A stack's window: its windows spread on the bar where it was.
         MenuItem {
             visible: wm.stackKey != ""
-            text: dTr("Break the stack")
+            text: dTr("Break the Stack")
             onTriggered: { Tasks.breakStack(wm.stackKey) }
         }
         // Pinned already: Unpin (the menu had nothing for it, 2026-11-29 review).
         MenuItem {
             visible: wm.pinnedNow || wm.canPinNow
-            text: wm.pinnedNow ? dTr("Unpin from the bar") : dTr("Pin to the bar")
+            text: wm.pinnedNow ? dTr("Unpin from the Bar") : dTr("Pin to the Bar")
             onTriggered: {
                 if (wm.pinnedNow) { Pins.unpinWindow(wm.screen, wm.key) } else { Pins.pinWindow(wm.screen, wm.key) }
             }
         }
         MenuItem {
             visible: wm.menuPinnedNow || wm.canPinNow
-            text: wm.menuPinnedNow ? dTr("Unpin from apps menu") : dTr("Pin to apps menu")
+            text: wm.menuPinnedNow ? dTr("Unpin from Apps Menu") : dTr("Pin to Apps Menu")
             onTriggered: {
                 if (wm.menuPinnedNow) { AppsMenu.unpinWindow(wm.screen, wm.key) } else { AppsMenu.pinWindow(wm.screen, wm.key) }
             }
@@ -94,27 +94,27 @@ WindowMenu : Item {
         }
         // Another instance of the window's app (Shift+click does the same).
         MenuItem {
-            text: dTr("New window")
+            text: dTr("New Window")
             onTriggered: { Tasks.launchNew(wm.key, wm.screen) }
         }
         MenuItem {
-            text: dTr("Close window")
+            text: dTr("Close Window")
             onTriggered: { Tasks.close(wm.key) }
         }
         MenuSeparator {}
         // The app as a whole, as its Dock icon's menu offers: hidden (⌘H),
         // asked to quit (⌘Q), and -- last -- ended (src/tasks.h).
         MenuItem {
-            text: dTr("Hide app")
+            text: dTr("Hide App")
             onTriggered: { Tasks.hideApp(wm.key) }
         }
         MenuItem {
-            text: dTr("Quit app")
+            text: dTr("Quit App")
             onTriggered: { Tasks.quitApp(wm.key) }
         }
         MenuItem {
             visible: wm.endTarget != ""
-            text: dTr("Force quit")
+            text: dTr("Force Quit")
             onTriggered: { Tasks.endTask(wm.endTarget) }
         }
     }

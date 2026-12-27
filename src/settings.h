@@ -88,6 +88,10 @@ public:
     // Cfg shows is what is saved. The changes are still said as the batch ends.
     // The outermost batch ending without it commits by the same rule.
     bool commit();
+    // Whether its transaction began (maczee.db busy at that instant: no).
+    // One that did not is no batch to write under: each write then went in
+    // on its own, and "nothing is kept" kept some of it.
+    bool began() const;
     Batch(const Batch&)            = delete;
     Batch& operator=(const Batch&) = delete;
 };

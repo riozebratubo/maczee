@@ -39,15 +39,19 @@ TaskGhostButton : Item {
     property real inset: 2
     property real fullW: ghost.vertical ? ghost.across : ghost.fullLen
     property real fullH: ghost.vertical ? ghost.fullLen : ghost.across
-    property real iconPx: Math.max(16, Math.min(Cfg.appButtonIconSize.value, ghost.fullH - 2 * ghost.inset - 12))
+    // The face's own height at full length: `inset` in from the bar's two
+    // edges, across the bar (as taskbutton.dil's face).
+    property real faceH: ghost.vertical ? ghost.fullH : ghost.fullH - 2 * ghost.inset
+    property real iconPx: Math.max(16, Math.min(Cfg.appButtonIconSize.value, ghost.faceH - 12))
     // As its button's (taskbutton.dil iconOnly).
     property bool iconOnly: (ghost.vertical && !Cfg.showTitlesOnVertical) || ghost.fullW < ghost.iconPx + 40
 
     Rectangle {
         id: face
-        y: ghost.inset
-        width: ghost.width
-        height: Math.max(0, ghost.height - 2 * ghost.inset)
+        x: ghost.vertical ? ghost.inset : 0
+        y: ghost.vertical ? 0 : ghost.inset
+        width: ghost.vertical ? Math.max(0, ghost.width - 2 * ghost.inset) : ghost.width
+        height: ghost.vertical ? ghost.height : Math.max(0, ghost.height - 2 * ghost.inset)
         radius: (Cfg.buttonOutlineRadius.value < 0 ? Theme.controlRadius : Cfg.buttonOutlineRadius.value)
         color: ghost.active ? Look.buttonActive : Look.buttonBg
         border.width: 1

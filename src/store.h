@@ -15,6 +15,12 @@ namespace store {
 // Opens (making the folder and the file when missing) and migrates. False
 // when it could not: the shell then runs on the defaults, saving nothing.
 bool open();
+// How the last open() went: None fine; Failed the file could not be opened
+// or brought up to date (nothing is kept this run); Newer it is a later
+// Maczee's (left alone, nothing kept); Replaced it was damaged, set aside
+// beside itself and a new one started (open() true).
+enum class OpenProblem { None, Failed, Newer, Replaced };
+OpenProblem open_problem();
 // Closed for good (the uninstall, before its folder goes to the Trash):
 // everything after reads the defaults and saves nothing, as without a file.
 void close();

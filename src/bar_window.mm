@@ -200,6 +200,16 @@ void own_window_move(OwnWindow w, long x, long y)
     [win setFrameTopLeftPoint:NSMakePoint(x, top_of_desktop() - y)];
 }
 
+void own_window_place(OwnWindow w, long x, long y, long width, long height)
+{
+    if (!w || width <= 0 || height <= 0)
+        return;
+    NSWindow* win = (__bridge NSWindow*)w;
+    const NSRect to = NSMakeRect(x, top_of_desktop() - y - height, width, height);
+    if (!NSEqualRects(win.frame, to))
+        [win setFrame:to display:YES];
+}
+
 void own_window_front(OwnWindow w)
 {
     if (!w)

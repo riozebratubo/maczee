@@ -173,6 +173,20 @@ void bars_changed()
 {
     g_asked.clear();
     check_all();
+    // And once the bars are where they go: a bar just made is shown a frame
+    // or more later, one moved to another edge or given another thickness is
+    // placed over the next frames -- looked at now alone, the bar was not
+    // there yet (or still where it was), and the windows under it stayed
+    // there until the tracker next had news.
+    static int gen = 0;
+    const int  mine = ++gen;
+    for (int ms : { 300, 1200 })
+        dil::after(ms, [mine] {
+            if (mine != gen)
+                return;
+            g_asked.clear();
+            check_all();
+        });
 }
 
 } // namespace workarea

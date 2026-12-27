@@ -53,10 +53,6 @@ void open_calendar();
 void open_notifications();
 // System Settings' Date & Time pane.
 void open_date_time_settings();
-// winzee's: Windows' flyouts closed when the bar was clicked. macOS closes
-// its own menus and panels itself: false always.
-bool dismiss_windows_flyout();
-
 // Today in the user's long date format ("Wednesday, 25 November 2026"), and
 // the time now with seconds, as Windows formats them. `tick` is the bar's
 // clock tick: a binding passing it is worked out again each second.

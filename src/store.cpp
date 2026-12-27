@@ -11,6 +11,7 @@
 #include <strings.h>   // strcasecmp (same_path)
 
 #include <cmath>
+#include <cstdio>   // rename (a damaged file set aside)
 #include <ctime>
 #include <map>
 #include <optional>
@@ -171,27 +172,82 @@ bool same_path(const std::string& a, const std::string& b)
     return same;
 }
 
-bool open()
-{
-    if (g_db.is_open())
-        return true;
+namespace {
 
-    g_folder = paths::support();
-    std::string path = g_folder + "/maczee.db";
+// The schema this build's statements were checked against: the highest
+// Migration of maczee.qry.
+constexpr int64_t kSchemaVersion = 11;
+
+OpenProblem g_open_problem = OpenProblem::None;
+
+// SQLITE_CORRUPT (11) or SQLITE_NOTADB (26), extended codes included: the
+// file is no database any more -- not one merely busy or unwritable.
+bool damaged(int code) { return (code & 0xff) == 11 || (code & 0xff) == 26; }
+
+// One try: opened and brought up to date. `code`: SQLite's, on a failure.
+bool open_once(const std::string& path, int& code)
+{
+    code = 0;
     if (!g_db.open(path.c_str()))
     {
+        code = g_db.error_code();
         warn("open", g_db.error());
         return false;
     }
     auto m = qry::maczee::migrate(g_db);
     if (!m.success)
     {
+        code = g_db.error_code();
         warn("migrate", m.summary());
         g_db.close();
         return false;
     }
     return true;
 }
+
+} // namespace
+
+bool open()
+{
+    if (g_db.is_open())
+        return true;
+
+    g_open_problem = OpenProblem::None;
+    g_folder = paths::support();
+    std::string path = g_folder + "/maczee.db";
+    int code = 0;
+    if (!open_once(path, code))
+    {
+        g_open_problem = OpenProblem::Failed;
+        if (!damaged(code))
+            return false;
+        // Damaged: set aside under another name (nothing of it is thrown
+        // away) and a new one started -- else every start ran with nothing
+        // kept, for good, and only the log said so.
+        const std::string aside = path + ".damaged-" + std::to_string((long long)time(nullptr));
+        if (rename(path.c_str(), aside.c_str()) != 0)
+            return false;
+        for (const char* ext : { "-wal", "-shm" })
+            rename((path + ext).c_str(), (aside + ext).c_str());
+        dil::log_warning("maczee", "store: maczee.db is damaged: kept as %s, a new one started", aside.c_str());
+        if (!open_once(path, code))
+            return false;
+        g_open_problem = OpenProblem::Replaced;
+        return true;
+    }
+    // Written by a later Maczee (a schema this build's statements were never
+    // checked against): left alone, not read or written as if it were ours.
+    if (g_db.user_version() > kSchemaVersion)
+    {
+        warn("open", "maczee.db is from a newer Maczee (schema " + std::to_string((long long)g_db.user_version()) + ")");
+        g_db.close();
+        g_open_problem = OpenProblem::Newer;
+        return false;
+    }
+    return true;
+}
+
+OpenProblem open_problem() { return g_open_problem; }
 
 void close()
 {

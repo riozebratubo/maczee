@@ -58,22 +58,8 @@ struct TaskGhost
     rank: int
 }
 
-// Which of a bar's menus a keyboard ask opens (Tasks.menuAsked).
-enum MenuKind
-{
-    WindowMenu,    // a task button's window menu (Win+Alt+digit): `taskKey` is the button's
-    StackColumn,   // a stack button's column (Win+digit), as its click opens it: `taskKey` is the button's
-    PinMenu,       // a pin's menu: `pinAt` is its place in the bar's saved list (PinRow.at)
-    GroupApps      // a pinned group's popup of its apps (Win+digit): `pinAt` as PinMenu's
-}
-
 global Tasks controller
 {
-    // A bar's menu asked for from the keyboard (Win+Alt+digit, a group pin's
-    // Win+digit; src/tasks.cpp win_key): the bar on `monitor` (its
-    // Screen.name) opens it. (Not `screen`, `key`, `at`: a Window's and the
-    // rows' own names, which a handler would read instead.)
-    signal menuAsked(monitor: string, kind: MenuKind, taskKey: string, pinAt: int)
     // A batch of buttons left the bar on `monitor` (TaskGhost): said as the
     // ghosts are in its model and before the rows go, so the bar starts their
     // shrinking in the same frame the buttons after them move up.

@@ -40,15 +40,6 @@ PinOptionsWindow : Window {
     Connections {
         target: Pins
         onOptionsAsked: { opts.begin(ticket, heading, shownName, defaultName, savedDir, savedPlace, defaultDir, canOpenIn) }
-        // Learned after the ask (src/pins.cpp ask_options' worker).
-        onOptionsFolderLearned: {
-            if (ticket != opts.askTicket) { return }
-            opts.askDefault = defaultDir
-            // The folder's field about to be disabled under the keyboard: a
-            // disabled field takes none, and Enter and Escape did nothing.
-            if (!canOpenIn && openIn.activeFocus) { appName.forceActiveFocus() }
-            opts.askCanOpenIn = canOpenIn
-        }
         // A folder picked with Browse.
         onOpenInBrowsed: {
             if (ticket != opts.askTicket) { return }
@@ -156,7 +147,7 @@ PinOptionsWindow : Window {
                 }
                 Button {
                     id: browse
-                    text: dTr("Browse...")
+                    text: dTr("Browse…")
                     enabled: opts.askCanOpenIn
                     onClicked: { Pins.browseOpenIn(opts.askTicket, openIn.text != "" ? openIn.text : opts.askDefault) }
                 }
@@ -181,8 +172,8 @@ PinOptionsWindow : Window {
             ComboBox {
                 id: place
                 width: Math.min(fields.width, 260 + 10 * Math.max(0, Cfg.fontPx - 17))
-                model: [dTr("As the app places it"), dTr("Maximized"), dTr("Left half"), dTr("Right half"),
-                        dTr("Top half"), dTr("Bottom half"), dTr("Snap 1/2, right first"), dTr("Snap 1/2, left first")]
+                model: [dTr("As the app places it"), dTr("Fill the screen"), dTr("Left half"), dTr("Right half"),
+                        dTr("Top half"), dTr("Bottom half"), dTr("Halves, right first"), dTr("Halves, left first")]
             }
             Text {
                 width: fields.width

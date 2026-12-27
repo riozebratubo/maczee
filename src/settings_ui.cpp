@@ -60,16 +60,16 @@ const Ui kUi[] = {
     { "launchAtLogin", WZ_TR_NOOP("macOS"), WZ_TR_NOOP("Open at login"), WZ_TR_NOOP("Maczee starts as you log in (System Settings > General > Login Items lists it).") },
 
     // ---- Taskbar
-    { "uiScale", WZ_TR_NOOP("Taskbar"), WZ_TR_NOOP("Size"), WZ_TR_NOOP("How large Maczee draws everything -- the bars, their icons and text, the menus, the settings -- as a share of its usual size."), WZ_TR_NOOP("50 %|60 %|70 %|80 %|90 %|100 %|110 %|120 %|130 %|140 %|150 %|160 %|170 %|180 %|190 %|200 %|210 %|220 %|230 %|240 %|250 %"), true, nullptr, false, false, 5 },
-    { "thickness", WZ_TR_NOOP("Taskbar"), WZ_TR_NOOP("Thickness"), WZ_TR_NOOP("How tall the bar is. It grows with Size.") },
-    { "position", WZ_TR_NOOP("Taskbar"), WZ_TR_NOOP("Position"), WZ_TR_NOOP("Which edge of the screen the bar sits on, or Floating: a bar windows are not kept off, moved by dragging an empty spot (on the main screen only)."), WZ_TR_NOOP("Top|Bottom|Left|Right|Floating") },
-    { "taskbarMonitorMode", WZ_TR_NOOP("Taskbar"), WZ_TR_NOOP("Bars on"), WZ_TR_NOOP("A bar on every screen, or on the main one only (which then shows every window)."), WZ_TR_NOOP("All screens|The main screen") },
-    { "showCurrentMonitorAppsOnly", WZ_TR_NOOP("Taskbar"), WZ_TR_NOOP("Each bar shows its own screen's windows"), WZ_TR_NOOP("Off: every bar shows every window.") },
-    { "showAppMenuOnAllMonitors", WZ_TR_NOOP("Taskbar"), WZ_TR_NOOP("Apps menu button on every bar"), WZ_TR_NOOP("Off: only the main screen's bar has it (its keys still open the menu anywhere).") },
-    { "openAppsOnSameMonitor", WZ_TR_NOOP("Taskbar"),WZ_TR_NOOP("Open apps on the bar's screen"), WZ_TR_NOOP("An app started from a bar or the apps menu opens on that screen (apps that remember their own place keep it).") },
-    { "showTitlesOnVertical", WZ_TR_NOOP("Taskbar"), WZ_TR_NOOP("Titles on a vertical bar"), WZ_TR_NOOP("Left or right: the windows' titles beside their icons (the bar as wide as below); off, icons only."), nullptr, true },
-    { "leftRightHeight", WZ_TR_NOOP("Taskbar"), WZ_TR_NOOP("Width when on the left or right"), WZ_TR_NOOP("With titles shown on a vertical bar."), nullptr, true, "showTitlesOnVertical" },
-    { "floatWidth", WZ_TR_NOOP("Taskbar"), WZ_TR_NOOP("Floating bar width"), WZ_TR_NOOP("Drag the bar by an empty spot to move it."), nullptr, true },
+    { "uiScale", WZ_TR_NOOP("Bar"), WZ_TR_NOOP("Size"), WZ_TR_NOOP("How large Maczee draws everything -- the bars, their icons and text, the menus, the settings -- as a share of its usual size."), WZ_TR_NOOP("50 %|60 %|70 %|80 %|90 %|100 %|110 %|120 %|130 %|140 %|150 %|160 %|170 %|180 %|190 %|200 %|210 %|220 %|230 %|240 %|250 %"), true, nullptr, false, false, 5 },
+    { "thickness", WZ_TR_NOOP("Bar"), WZ_TR_NOOP("Thickness"), WZ_TR_NOOP("How tall the bar is. It grows with Size.") },
+    { "position", WZ_TR_NOOP("Bar"), WZ_TR_NOOP("Position"), WZ_TR_NOOP("Which edge of the screen the bar sits on, or Floating: a bar windows are not kept off, moved by dragging an empty spot (on the main screen only)."), WZ_TR_NOOP("Top|Bottom|Left|Right|Floating") },
+    { "taskbarMonitorMode", WZ_TR_NOOP("Bar"), WZ_TR_NOOP("Bars on"), WZ_TR_NOOP("A bar on every screen, or on the main one only (which then shows every window)."), WZ_TR_NOOP("All screens|The main screen") },
+    { "showCurrentMonitorAppsOnly", WZ_TR_NOOP("Bar"), WZ_TR_NOOP("Each bar shows its own screen's windows"), WZ_TR_NOOP("Off: every bar shows every window.") },
+    { "showAppMenuOnAllMonitors", WZ_TR_NOOP("Bar"), WZ_TR_NOOP("Apps menu button on every bar"), WZ_TR_NOOP("Off: only the main screen's bar has it (its keys still open the menu anywhere).") },
+    { "openAppsOnSameMonitor", WZ_TR_NOOP("Bar"),WZ_TR_NOOP("Open apps on the bar's screen"), WZ_TR_NOOP("An app started from a bar or the apps menu opens on that screen (apps that remember their own place keep it).") },
+    { "showTitlesOnVertical", WZ_TR_NOOP("Bar"), WZ_TR_NOOP("Titles on a vertical bar"), WZ_TR_NOOP("Left or right: the windows' titles beside their icons (the bar as wide as below); off, icons only."), nullptr, true },
+    { "leftRightHeight", WZ_TR_NOOP("Bar"), WZ_TR_NOOP("Width when on the left or right"), WZ_TR_NOOP("With titles shown on a vertical bar."), nullptr, true, "showTitlesOnVertical" },
+    { "floatWidth", WZ_TR_NOOP("Bar"), WZ_TR_NOOP("Floating bar width"), WZ_TR_NOOP("Drag the bar by an empty spot to move it."), nullptr, true },
 
     // ---- Buttons
     { "maxButtonWidth", WZ_TR_NOOP("Buttons"), WZ_TR_NOOP("Widest button"), WZ_TR_NOOP("Task buttons share the bar's room, each at most this wide.") },
@@ -143,6 +143,7 @@ const Ui kUi[] = {
     { "appMenuMargin", WZ_TR_NOOP("Apps menu"), WZ_TR_NOOP("Gap from the bar"), WZ_TR_NOOP("How far from the bar the menu opens.") },
     { "appMenuSearchEnabled", WZ_TR_NOOP("Apps menu"), WZ_TR_NOOP("Search box"), "" },
     { "appMenuSearchFuzzy", WZ_TR_NOOP("Apps menu"), WZ_TR_NOOP("Partial matches"), WZ_TR_NOOP("\"vsc\" finds Visual Studio Code."), nullptr, true, "appMenuSearchEnabled" },
+    { "appMenuSearchSystem", WZ_TR_NOOP("Apps menu"), WZ_TR_NOOP("Find System Settings pages and system tools"), WZ_TR_NOOP("After the apps: the pages of System Settings and macOS' own tools, by their names and the words they are known by (\"task manager\" finds Activity Monitor)."), nullptr, true, "appMenuSearchEnabled" },
     { "appMenuSidebarEnabled", WZ_TR_NOOP("Apps menu"), WZ_TR_NOOP("Sidebar"), WZ_TR_NOOP("Finder, System Settings and Power, at the left.") },
     { "appMenuSidebarWidth", WZ_TR_NOOP("Apps menu"), WZ_TR_NOOP("Sidebar width"), "", nullptr, true, "appMenuSidebarEnabled" },
     { "appMenuSidebarShowExplorer", WZ_TR_NOOP("Apps menu"), WZ_TR_NOOP("Finder"), "", nullptr, true, "appMenuSidebarEnabled" },
@@ -160,7 +161,7 @@ const Ui kUi[] = {
     { "customThemeTaskbar", WZ_TR_NOOP("Appearance"), WZ_TR_NOOP("Custom theme: bar"), WZ_TR_NOOP("Used by the Custom theme.") },
     { "customThemeAccent", WZ_TR_NOOP("Appearance"), WZ_TR_NOOP("Custom theme: accent"), WZ_TR_NOOP("Used by the Custom theme.") },
     { "useCustomTaskbarColor", WZ_TR_NOOP("Appearance"), WZ_TR_NOOP("Own bar colour"), WZ_TR_NOOP("Over any theme: the bar's colour only, the rest still the theme's.") },
-    { "customTaskbarColor", WZ_TR_NOOP("Appearance"), WZ_TR_NOOP("Taskbar colour"), "", nullptr, true, "useCustomTaskbarColor" },
+    { "customTaskbarColor", WZ_TR_NOOP("Appearance"), WZ_TR_NOOP("Bar colour"), "", nullptr, true, "useCustomTaskbarColor" },
 
     // ---- Shortcuts
     { "shiftClickNewInstance", WZ_TR_NOOP("Shortcuts"), WZ_TR_NOOP("Shift+click: a new instance"), WZ_TR_NOOP("Shift held while clicking a task button opens another instance of its app.") },
@@ -169,7 +170,7 @@ const Ui kUi[] = {
 constexpr size_t kUiCount = sizeof kUi / sizeof kUi[0];
 
 std::unique_ptr<dil::VecModel<ui::SettingRow>> g_rows;
-std::string                                    g_category = "Taskbar";
+std::string                                    g_category = "Bar";
 std::string                                    g_search;
 
 // The choices, translated as the one text they are extracted as

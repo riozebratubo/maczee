@@ -45,21 +45,21 @@ GroupAppMenu : Menu {
         onTriggered: { Pins.launchPin(appMenu.path, appMenu.screenName) }
     }
     MenuItem {
-        text: dTr("Options...")
+        text: dTr("Options…")
         onTriggered: { Pins.askOptions(appMenu.path) }
     }
     MenuSeparator {}
     MenuItem {
-        text: dTr("Take out of group")
+        text: dTr("Take Out of Group")
         onTriggered: { Pins.takeOutOfGroup(appMenu.groupRef, ChildRef { at: appMenu.childAt, path: appMenu.path }) }
     }
     MenuItem {
-        text: dTr("Use as group cover")
+        text: dTr("Use as Group Cover")
         onTriggered: { Pins.setGroupCover(appMenu.groupRef, ChildRef { at: appMenu.childAt, path: appMenu.path }) }
     }
     MenuSeparator {}
     MenuItem {
-        text: dTr("Unpin from group")
+        text: dTr("Unpin from Group")
         onTriggered: { Pins.removeFromGroup(appMenu.groupRef, ChildRef { at: appMenu.childAt, path: appMenu.path }) }
     }
 }

@@ -140,7 +140,7 @@ StackItem : Item {
         // no preview says it (showThumbnails off).
         ToolTip.text: item.title
         ToolTip.visible: !Cfg.hideTooltips && containsMouse && titleText.truncated && item.title != "" && !item.moved
-                         && !Cfg.showThumbnails
+                         && (!Cfg.showThumbnails || item.minimized)
         ToolTip.delay: 500
         // The window's preview beside the column while the mouse rests on its
         // entry, as a task button's (src/thumbs.cpp): a stack's windows had

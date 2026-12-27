@@ -401,6 +401,11 @@ int ask(const std::string& title, const std::string& text, const std::vector<std
         a.alertStyle = NSAlertStyleCritical;
         if (@available(macOS 11.0, *))
             a.buttons.firstObject.hasDestructiveAction = YES;
+        // Not Return's: the first button is the default one, and a Return
+        // typed a moment too soon uninstalled Maczee. Clicked, as macOS' own
+        // destructive choices are.
+        if (a.buttons.count > 1)
+            a.buttons.firstObject.keyEquivalent = @"";
     }
     activate_self();
     const NSModalResponse r = [a runModal];
@@ -705,7 +710,11 @@ void open_privacy_pane(const std::string& which)
 {
     if (which == "login")
     {
-        open_url("x-apple.systempreferences:com.apple.LoginItems-Settings.extension");
+        // macOS 12 has no Login Items pane of its own: Users & Groups' tab.
+        if (@available(macOS 13.0, *))
+            open_url("x-apple.systempreferences:com.apple.LoginItems-Settings.extension");
+        else
+            open_url("x-apple.systempreferences:com.apple.preferences.users?startupItemsPref");
         return;
     }
     const std::string anchor = which == "screen" ? "Privacy_ScreenCapture" : "Privacy_Accessibility";
@@ -1023,11 +1032,12 @@ void activate_self()
         // for other apps) is not; the public one after, for its bookkeeping.
         using SetFront = CGError (*)(ProcessSerialNumber*, uint32_t, uint32_t);
         static SetFront set_front = (SetFront)dlsym(RTLD_DEFAULT, "_SLPSSetFrontProcessWithOptions");
+        // Found by name as the call above is: deprecated since macOS 10.9,
+        // and linked, its going would keep Maczee from starting at all.
+        using PsnOf = OSStatus (*)(pid_t, ProcessSerialNumber*);
+        static PsnOf psn_of = (PsnOf)dlsym(RTLD_DEFAULT, "GetProcessForPID");
         ProcessSerialNumber psn{};
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-        if (set_front && !NSApp.active && GetProcessForPID(getpid(), &psn) == noErr)
-#pragma clang diagnostic pop
+        if (set_front && psn_of && !NSApp.active && psn_of(getpid(), &psn) == noErr)
             set_front(&psn, 0, 0x200);   // kCPSUserGenerated
         [NSApp activate];
     }

@@ -9,7 +9,8 @@
 # --notarize) -- not by sign.sh's local identity, which is this Mac's alone: the Accessibility
 # permission of whoever installs a build follows the certificate that signed it.
 #
-# Output: out/Maczee.app; with --dmg also out/Maczee-<version>.dmg (package.sh).
+# Output: out/Maczee.app; with --dmg also out/Maczee-<version>.dmg (package.sh), signed and
+# notarized as the app is when --sign and --notarize are given.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 find_dil() {
@@ -30,20 +31,38 @@ find_dil() {
 }
 dil="$(find_dil)" || exit 1
 dil="$(cd "$dil" 2>/dev/null && pwd)" && [ -f "$dil/build.sh" ] || { echo "build.sh: no DIL checkout at $dil" >&2; exit 1; }
-arch="$(uname -m)" clean=() run=0 dmg=0 sign=() signed=0
+arch="$(uname -m)" clean=() run=0 dmg=0 sign=() signed=0 pack=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --arch) arch="$2"; shift 2 ;;
         --clean) clean=(--clean); shift ;;
         --run) run=1; shift ;;
         --dmg) dmg=1; shift ;;
-        --sign) sign+=(--sign "$2"); signed=1; shift 2 ;;
-        --notarize) sign+=(--notarize "$2"); shift 2 ;;
+        --sign) sign+=(--sign "$2"); pack+=(--sign "$2"); signed=1; shift 2 ;;
+        --notarize) sign+=(--notarize "$2"); pack+=(--notarize "$2"); shift 2 ;;
         *) echo "build.sh: unknown option $1" >&2; exit 1 ;;
     esac
 done
 # (this checkout builds it, where its out/ is read below)
 DIL_ROOT="$dil" DIL_ROOT_SET_BY_SCRIPT= "$dil/build.sh" --platform macos --project "$here" --mac-arch "$arch" --no-zip ${clean[@]+"${clean[@]}"} ${sign[@]+"${sign[@]}"}
+# --run: the Maczee running closed first, and waited for -- before its bundle (out/Maczee.app, when
+# it runs from there) is taken away under it, and before the new one is opened: opened while the
+# old one was still ending, the new one found it running, asked it for its settings and left --
+# and then the old one ended too (or `open` failed with -600: rebuild.sh).
+if [ "$run" = 1 ] && pkill -TERM -x Maczee 2>/dev/null; then
+    for _ in $(seq 1 15); do
+        pgrep -x Maczee >/dev/null || break
+        sleep 1
+    done
+    if pgrep -x Maczee >/dev/null; then
+        echo "build.sh: Maczee is still running after 15 s. Exit it from its menu and run this again." >&2
+        exit 1
+    fi
+    for _ in $(seq 1 25); do
+        [ -z "$(lsappinfo find bundleid=br.com.maczee 2>/dev/null)" ] && break
+        sleep 0.2
+    done
+fi
 mkdir -p "$here/out"
 rm -rf "$here/out/Maczee.app"
 ditto "$dil/out/maczee-macos/Maczee.app" "$here/out/Maczee.app"
@@ -51,8 +70,7 @@ ditto "$dil/out/maczee-macos/Maczee.app" "$here/out/Maczee.app"
 # Developer ID's (--sign): that one is the build's.
 [ "$signed" = 1 ] || "$here/sign.sh" "$here/out/Maczee.app"
 echo "-> $here/out/Maczee.app"
-[ "$dmg" = 0 ] || "$here/package.sh"
+[ "$dmg" = 0 ] || "$here/package.sh" ${pack[@]+"${pack[@]}"}
 if [ "$run" = 1 ]; then
-    pkill -x Maczee 2>/dev/null || true
-    open "$here/out/Maczee.app"
+    open "$here/out/Maczee.app" || { sleep 2; open "$here/out/Maczee.app"; }
 fi

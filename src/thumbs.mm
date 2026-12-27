@@ -155,6 +155,14 @@ void capture_and_show(const std::string& key, const std::string& screen, int gen
     RECT at{};
     if (!w || w->minimized || !tasks::button_rect(key, screen, at))
         return;
+    // No capture before macOS 14 (SCScreenshotManager, below): nothing asked
+    // for either -- the Screen Recording permission was asked for there, for
+    // previews that could never come.
+    if (@available(macOS 14.0, *))
+    {
+    }
+    else
+        return;
     // Asked of the window server (screen_capture_granted_now), not of
     // CGPreflightScreenCaptureAccess, which answers as it did when the
     // process started: a grant since counts at once. Not granted: asked

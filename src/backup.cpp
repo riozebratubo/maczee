@@ -819,6 +819,20 @@ std::string import_from(const std::wstring& path)
         r.bad = true;
     if (r.bad || root.type != Json::Obj || !root.get("maczee"))
         return tr("it is not a Maczee backup");
+    // Its format a number this Maczee knows (1, 2), and its settings there:
+    // anything named "maczee" passed -- a later format read as this one, and
+    // a file with no settings at all put every setting back to its default
+    // and said "Imported".
+    {
+        const Json* f = root.get("maczee");
+        if (f->type != Json::Num || f->n < 1)
+            return tr("it is not a Maczee backup");
+        if (f->n > 2)
+            return tr("it was made by a newer Maczee");
+        const Json* set = root.get("settings");
+        if (!set || set->type != Json::Obj)
+            return tr("it is not a Maczee backup");
+    }
 
     // Every list it replaces can be read now. One that cannot is not written
     // over either (store.cpp may_write): the import went through without it,
@@ -845,6 +859,11 @@ std::string import_from(const std::wstring& path)
     // Everything below in one transaction, and the bars and windows made
     // again once, as it ends (settings::Batch).
     settings::Batch batch;
+    // Not begun (maczee.db held by another program just then): nothing is
+    // written at all -- without the transaction each list went in on its
+    // own, and the import that "could not be saved" had saved half of it.
+    if (!batch.began())
+        return tr("it could not be saved");
 
     // Format 2 writes the user's folders as %VARS%: expanded for this user.
     const Json* format   = root.get("maczee");

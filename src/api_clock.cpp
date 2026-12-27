@@ -24,7 +24,6 @@ public:
     std::string timeWithSeconds() const override { return mz::clock::time_with_seconds(); }
     void openNotifications() override { mz::clock::open_notifications(); }
     void openDateTimeSettings() override { mz::clock::open_date_time_settings(); }
-    bool dismissWindowsFlyout() override { return mz::clock::dismiss_windows_flyout(); }
     std::vector<std::string> languages() const override { return mz::clock::languages(); }
     int currentLanguage() const override { return mz::clock::current_language(); }
     void setLanguage(int index) override { mz::clock::set_language(index); }

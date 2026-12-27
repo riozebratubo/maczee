@@ -361,6 +361,10 @@ struct App
     // tells (a panel, a dialog, no window at all), and when each was last
     // asked (CFAbsoluteTime): not asked again at every scan (scan_app).
     std::unordered_map<CGWindowID, double> rejected;
+    // Windows of its list with no kind yet (no subrole: some apps name it a
+    // moment after they list the window), and how often each was asked
+    // again: looked at once more shortly, a few times (scan_app).
+    std::unordered_map<CGWindowID, int> unsettled;
     // It takes no notification at all (not "not ready yet": it says it has
     // none): its windows are read all the same, and again every few seconds.
     bool                              polled = false;
@@ -897,6 +901,11 @@ bool observe(App& a)
         if (a.notes_done & b)
             continue;
         const AXError e = AXObserverAddNotification(a.obs, a.el, n, (void*)(intptr_t)a.pid);
+        // No answer in time: the rest not asked in this try -- each waited
+        // its timeout out too, five of them on the one Accessibility thread
+        // for every app not answering, at every scan.
+        if (e == kAXErrorCannotComplete)
+            break;
         if (e == kAXErrorSuccess || e == kAXErrorNotificationAlreadyRegistered)
             a.notes_on |= b, a.notes_done |= b;
         // Refused for good, as far as this try tells: the app answered, and
@@ -1030,6 +1039,12 @@ void scan_app(App& a, bool full)
     constexpr double kRejectedFor = 5.0;
     const double     asked_at     = CFAbsoluteTimeGetCurrent();
     std::unordered_map<CGWindowID, double> rejected;
+    // The windows with no kind yet (App::unsettled): nothing told of the
+    // subrole an app gave one a moment after it listed it, and the window
+    // had no button until something else had the app read again.
+    constexpr int kUnsettledTries = 6;
+    std::unordered_map<CGWindowID, int> unsettled;
+    bool look_again = false;
     if (err == kAXErrorSuccess && list)
     {
         const CFIndex n = CFGetTypeID(list) == CFArrayGetTypeID() ? CFArrayGetCount((CFArrayRef)list) : 0;
@@ -1059,6 +1074,14 @@ void scan_app(App& a, bool full)
                     unanswered = true;
                 if (want == 0 && settled)
                     rejected.emplace(id, asked_at);
+                else if (want == 0)
+                {
+                    auto was = a.unsettled.find(id);
+                    const int tries = was != a.unsettled.end() ? was->second : 0;
+                    unsettled.emplace(id, tries + 1);
+                    if (tries < kUnsettledTries)
+                        look_again = true;
+                }
                 if (want <= 0)
                     continue;
             }
@@ -1121,7 +1144,8 @@ void scan_app(App& a, bool full)
         }
         CFRelease(list);
     }
-    a.rejected = std::move(rejected);   // those no longer listed forgotten
+    a.rejected  = std::move(rejected);    // those no longer listed forgotten
+    a.unsettled = std::move(unsettled);   // likewise
     // Gone from the app's list -- but a window minimizing is missing from it
     // for the animation's length (Finder's), and dropping it then took its
     // button away and brought it back at another place (2026-12-03): kept
@@ -1188,6 +1212,8 @@ void scan_app(App& a, bool full)
     // (scan_later keeps the sooner of this and a backoff).
     if (!alive.empty())
         scan_later(a, 0.6);
+    if (look_again)
+        scan_later(a, 0.5);
     if (unanswered)
         back_off(a);
     else
@@ -1522,6 +1548,17 @@ SetFront set_front()
 {
     static SetFront fn = (SetFront)dlsym(RTLD_DEFAULT, "_SLPSSetFrontProcessWithOptions");
     return fn;
+}
+
+// A process's serial number, which the call above takes. Found by name as
+// the others are (deprecated since macOS 10.9: linked, its going would keep
+// Maczee from starting); false without it, and the callers activate the app
+// the public way. Main thread.
+bool psn_of(pid_t pid, ProcessSerialNumber& psn)
+{
+    using Fn = OSStatus (*)(pid_t, ProcessSerialNumber*);
+    static Fn fn = (Fn)dlsym(RTLD_DEFAULT, "GetProcessForPID");
+    return fn && fn(pid, &psn) == noErr;
 }
 
 // ...and the window made the app's key window, as a click on it would: two
@@ -2044,10 +2081,7 @@ void bring_front(int pid, CGWindowID id, bool hidden)
     if (hidden)
         [ra unhide];
     ProcessSerialNumber psn{};
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    const bool have_psn = GetProcessForPID(pid, &psn) == noErr;
-#pragma clang diagnostic pop
+    const bool have_psn = psn_of(pid, psn);
     if (SetFront fn = set_front(); fn && have_psn)
     {
         fn(&psn, id, 0x200);   // kCPSUserGenerated
@@ -2063,6 +2097,11 @@ void raise_window(CGWindowID id)
 {
     if (AXUIElementRef w = element_of(id))
     {
+        // Out of the Dock too, should it be there: the tracker's "not
+        // minimized" may be old (an app that tells of nothing, read every few
+        // seconds), and the click brought the app forward with its window
+        // left minimized. False on one that is not changes nothing.
+        AXUIElementSetAttributeValue(w, kAXMinimizedAttribute, kCFBooleanFalse);
         AXUIElementSetAttributeValue(w, kAXMainAttribute, kCFBooleanTrue);
         AXUIElementPerformAction(w, kAXRaiseAction);
     }
@@ -2265,11 +2304,16 @@ struct MenuSearch
             if (r)
                 CFRelease(r);
     }
-    bool done() const { return best || CFAbsoluteTimeGetCurrent() > deadline; }
+    bool late() const { return CFAbsoluteTimeGetCurrent() > deadline; }
+    bool done() const { return best || late(); }
 
+    // Depths: 1 a menu of the bar, 2 its menu, 3 an item's submenu, 4 that
+    // submenu's items -- Terminal's ⌘N is "Shell > New Window > (a
+    // profile)", and stopping at 3 it was never seen: a second Terminal was
+    // started instead.
     void walk(AXUIElementRef el, int depth)
     {
-        if (depth > 3 || done())
+        if (depth > 4 || done())
             return;
         CFTypeRef kids = nullptr;
         if (AXUIElementCopyAttributeValue(el, kAXChildrenAttribute, &kids) != kAXErrorSuccess || !kids)
@@ -2314,7 +2358,7 @@ struct MenuSearch
             // otherwise, or a separator, has nothing under it. Not past the
             // depth walk stops at: an item's children were asked for there
             // (a call each) only to be looked at no further.
-            if (depth < 3 && (role == L"AXMenu" || role == L"AXMenuBarItem" || role == L"AXMenuItem"))
+            if (depth < 4 && (role == L"AXMenu" || role == L"AXMenuBarItem" || role == L"AXMenuItem"))
                 walk(k, depth + 1);
         }
         CFRelease(kids);
@@ -2339,8 +2383,16 @@ void app_new_window(int pid, std::function<void()> none)
         AXUIElementRef app = AXUIElementCreateApplication(pid);
         AXUIElementSetMessagingTimeout(app, 0.5f);
         AXUIElementRef item = nullptr;
+        // Whether the whole menu bar was looked through: an app that gave no
+        // answer, or not all of it in time, is not one "with no such
+        // command" -- a second copy of a merely busy app was started.
+        bool searched = false;
         CFTypeRef bar = nullptr;
-        if (AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute, &bar) == kAXErrorSuccess && bar)
+        const AXError bar_err = AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute, &bar);
+        // An app with no menu bar (it answered: none) has no such command.
+        if (bar_err == kAXErrorNoValue || bar_err == kAXErrorAttributeUnsupported)
+            searched = true;
+        if (bar_err == kAXErrorSuccess && bar)
         {
             // The File menu first (the bar's third: Apple, the app's, File),
             // then the app's own, then the rest.
@@ -2367,7 +2419,8 @@ void app_new_window(int pid, std::function<void()> none)
                     if (search.done() || search.window)
                         break;
                 }
-                item = search.take();
+                item     = search.take();
+                searched = !search.late();
                 CFRelease(menus);
             }
             CFRelease(bar);
@@ -2375,7 +2428,17 @@ void app_new_window(int pid, std::function<void()> none)
         CFRelease(app);
         if (!item)
         {
-            dil::post([fallback] { if (*fallback) (*fallback)(); });
+            if (searched)
+                dil::post([fallback] { if (*fallback) (*fallback)(); });
+            else
+            {
+                // Busy: the app in front, at least, and no second copy of it.
+                dil::log_info("maczee", "new window: pid %d gave no answer in time", pid);
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [[NSRunningApplication runningApplicationWithProcessIdentifier:pid]
+                        activateWithOptions:NSApplicationActivateAllWindows];
+                });
+            }
             return;
         }
         AXUIElementPerformAction(item, kAXPressAction);
@@ -2384,10 +2447,7 @@ void app_new_window(int pid, std::function<void()> none)
         // makes key as it opens it (no window named: the app's own choice).
         dispatch_async(dispatch_get_main_queue(), ^{
             ProcessSerialNumber psn{};
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-            const bool have_psn = GetProcessForPID(pid, &psn) == noErr;
-#pragma clang diagnostic pop
+            const bool have_psn = psn_of(pid, psn);
             if (SetFront fn = set_front(); fn && have_psn)
                 fn(&psn, 0, 0x200);
             else

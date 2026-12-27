@@ -71,14 +71,14 @@ Maczee isn't notarized by Apple, so macOS may refuse to open it the first time. 
 - **Accessibility** is needed for a button per window with its title, for bringing windows forward, minimizing and closing them, and for keeping windows off the bar. Without it, the bar shows one button per window titled by its app, and clicks only bring the app forward.
 - **Open at login** lets Maczee start when you log in. You can turn it off in Maczee's settings or in **System Settings → General → Login Items**. (On macOS 12, which has no such list for apps, Maczee keeps a launch agent of its own for it, `~/Library/LaunchAgents/br.com.maczee.login.plist`; turn it off in Maczee's settings.)
 
-**Uninstall:** right-click an empty spot on the bar and choose **Uninstall Maczee...**. The Dock comes back as it was, Maczee is removed from your login items, and Maczee and its settings go to the Trash.
+**Uninstall:** right-click an empty spot on the bar and choose **Uninstall Maczee…**. The Dock comes back as it was, Maczee is removed from your login items, and Maczee and its settings go to the Trash.
 
 **Where things are kept:** settings, pins and the apps list in `~/Library/Application Support/Maczee/maczee.db`, an icon cache in `~/Library/Caches/Maczee/`, and a log in `~/Library/Logs/Maczee/maczee.log`.
 
 ## Backup and restore
 
-- To export: right-click an empty spot on the bar, choose **Settings...**, open the **Backup** page and click **Export...**. Pick where to save the file.
-- To import: on the same page, click **Import...** and pick the file. It replaces your current settings, pinned apps and groups, and task button order, so export first if you want to keep them.
+- To export: right-click an empty spot on the bar, choose **Settings…**, open the **Backup** page and click **Export…**. Pick where to save the file.
+- To import: on the same page, click **Import…** and pick the file. It replaces your current settings, pinned apps and groups, and task button order, so export first if you want to keep them.
 
 Paths inside your home folder are saved so another user or Mac finds them in its own, so the file can be shared with others or carried across machines.
 

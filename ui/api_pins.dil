@@ -111,9 +111,6 @@ global Pins controller
     // placeholder; canOpenIn false for what starts in no folder (a packaged app).
     function askOptions(path: string)
     signal optionsAsked(ticket: int, heading: string, shownName: string, defaultName: string, savedDir: string, savedPlace: int, defaultDir: string, canOpenIn: bool)
-    // ...defaultDir and canOpenIn as a worker learned them from the disk, after
-    // the ask (a shortcut's Start in).
-    signal optionsFolderLearned(ticket: int, defaultDir: string, canOpenIn: bool)
     // ...its Browse: Windows' folder picker, and the folder picked.
     function browseOpenIn(ticket: int, start: string)
     signal openInBrowsed(ticket: int, dir: string)

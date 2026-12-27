@@ -792,6 +792,8 @@ Batch::Batch()
     }
 }
 
+bool Batch::began() const { return !g_batch_failed; }
+
 bool Batch::commit()
 {
     if (g_batch_depth > 1 || !g_batch_tx)

@@ -35,6 +35,9 @@ void stop_waiting_for(const std::wstring& title);
 
 bool own_window_rect(OwnWindow w, RECT& out);
 void own_window_move(OwnWindow w, long x, long y);
+// Moved and sized at once (desktop points, top-left): the floating bar, whose
+// width and thickness nothing else gives its window.
+void own_window_place(OwnWindow w, long x, long y, long width, long height);
 // Made the key window, maczee the active app (an agent app's window is deaf
 // to the keyboard otherwise).
 void own_window_front(OwnWindow w);

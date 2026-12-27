@@ -355,10 +355,6 @@ void open_notifications()
 
 void open_date_time_settings() { mac::open_url("x-apple.systempreferences:com.apple.Date-Time-Settings.extension"); }
 
-// macOS' menus and panels close themselves when another app is clicked:
-// nothing of the system's to put away.
-bool dismiss_windows_flyout() { return false; }
-
 std::string long_date() { return cf_format(kCFDateFormatterFullStyle, kCFDateFormatterNoStyle); }
 
 std::string time_with_seconds() { return cf_format(kCFDateFormatterNoStyle, kCFDateFormatterMediumStyle); }

@@ -18,7 +18,7 @@ SettingsWindow : Window {
 
     property model<SettingRow> rows bind "mz::settings_ui::rows()"
     property list<string>      cats: SettingsUi.categories()
-    property string            category: "Taskbar"
+    property string            category: "Bar"
     // What the category shows (api_settings.dil SettingsPage); a search shows
     // its hits as a plain list, whatever the category.
     readonly property SettingsPage page: find.text == "" ? SettingsUi.pageOf(sw.category) : SettingsPage.List
@@ -36,7 +36,7 @@ SettingsWindow : Window {
     property bool shownNow: sw.visible
     onShownNowChanged: { if (!sw.shownNow) { SettingsUi.windowHidden() } }
 
-    title: dTr("Maczee settings")   // src/settings_ui.cpp finds it by this, through tr()
+    title: dTr("Maczee Settings")   // src/settings_ui.cpp finds it by this, through tr()
     width: 880
     height: 640
     // Within its screen (dp, as these are): at a large "Size" the window and
@@ -55,8 +55,11 @@ SettingsWindow : Window {
 
     // The rows' columns: the label and hint at the left, the control's box at the right.
     readonly property real rowW: list.width - 16
-    readonly property real ctlBoxW: 260
-    readonly property real ctlBoxX: sw.rowW - sw.ctlBoxW - 10
+    // The control's box: half the row at most, so a narrow window leaves the
+    // label its share -- fixed at 260, the labels were cut to a few letters
+    // at the least width, and narrower still the box began left of the row.
+    readonly property real ctlBoxW: Math.max(120, Math.min(260, sw.rowW * 0.5 - 20))
+    readonly property real ctlBoxX: Math.max(0, sw.rowW - sw.ctlBoxW - 10)
 
     function pick(name: string) {
         sw.category = name
@@ -202,6 +205,19 @@ SettingsWindow : Window {
             font.pixelSize: Cfg.fontPx + 9
             font.weight: Font.DemiBold
             color: Theme.label
+        }
+
+        // A search that finds no setting says so: the page was just blank.
+        Text {
+            visible: find.text != "" && sw.rows.count == 0
+            x: 18
+            y: heading.y + heading.height + 16
+            width: parent.width - 36
+            elide: Text.ElideRight
+            text: dTr("No settings found")
+            font.pixelSize: Cfg.fontPx + 1
+            color: Theme.label
+            opacity: 0.6
         }
 
         ListView {
@@ -418,7 +434,7 @@ SettingsWindow : Window {
                     status: Host.windowAccess ? 1 : 0
                     what: dTr("Needed for a button per window, with its title, and for the window menu's actions: bringing a window forward, minimizing, closing and moving it. \"Keep windows off the bar\" needs it too. Without it the bar shows a button per window on screen, titled by its app.")
                     steps: dTr("Click Allow: macOS lists Maczee in Privacy & Security > Accessibility. Turn on the switch next to Maczee there (your password or Touch ID may be asked). If Maczee is listed and on but this still says Not allowed, remove it with the minus button and click Allow again.")
-                    askText: dTr("Allow...")
+                    askText: dTr("Allow…")
                     onAsked: { SettingsUi.askPermission("accessibility") }
                     onPaneAsked: { SettingsUi.openPermissionPane("accessibility") }
                 }
@@ -429,7 +445,7 @@ SettingsWindow : Window {
                     status: SettingsUi.screenAllowed ? 1 : 0
                     what: dTr("Needed for the window previews shown over task buttons (macOS 14 or later). Maczee captures only the window you point at, as the preview opens; nothing is saved or sent anywhere.")
                     steps: dTr("Click Allow: macOS lists Maczee in Privacy & Security > Screen & System Audio Recording. Turn on the switch next to Maczee there. When macOS offers to quit and reopen Maczee, accept, or use Restart Maczee here.")
-                    askText: dTr("Allow...")
+                    askText: dTr("Allow…")
                     extraText: SettingsUi.screenAllowed ? "" : dTr("Restart Maczee")
                     onAsked: { SettingsUi.askPermission("screen") }
                     onPaneAsked: { SettingsUi.openPermissionPane("screen") }
@@ -472,11 +488,11 @@ SettingsWindow : Window {
             Row {
                 spacing: 10
                 Button {
-                    text: dTr("Export...")
+                    text: dTr("Export…")
                     onClicked: { SettingsUi.exportSettings() }
                 }
                 Button {
-                    text: dTr("Import...")
+                    text: dTr("Import…")
                     onClicked: { importAsk.open() }
                 }
             }
@@ -506,7 +522,7 @@ SettingsWindow : Window {
                 color: Theme.labelSecondary
             }
             Button {
-                text: dTr("Reset every setting...")
+                text: dTr("Reset every setting…")
                 onClicked: { resetAsk.open() }
             }
         }
