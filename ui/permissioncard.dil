@@ -24,7 +24,7 @@ PermissionCard : Rectangle {
     // Darker on the light theme: the dark one's green and orange were
     // about 2:1 against a light page.
     readonly property color stateColor: card.status == 1 ? (Theme.dark ? "#30B34F" : "#1E8E3E")
-                                      : card.status == 3 ? Theme.labelSecondary
+                                      : card.status == 3 ? Theme.onSurfaceVariant
                                       : (Theme.dark ? "#E8900C" : "#B25E00")
     readonly property string stateText: card.status == 1 ? dTr("Allowed")
                                        : card.status == 2 ? dTr("Waiting for approval")
@@ -33,9 +33,9 @@ PermissionCard : Rectangle {
 
     height: inner.height + 28
     radius: 8
-    color: Theme.rowHover
+    color: Dil.alpha(Theme.onSurface, Theme.hoveredOpacity)
     border.width: 1
-    border.color: Theme.separator
+    border.color: Theme.outlineVariant
 
     Column {
         id: inner
@@ -57,7 +57,7 @@ PermissionCard : Rectangle {
                 elide: Text.ElideRight
                 font.pixelSize: Cfg.fontPx + 2
                 font.weight: Font.DemiBold
-                color: Theme.label
+                color: Theme.onSurface
             }
             // The state: a dot and its word.
             Row {
@@ -86,7 +86,7 @@ PermissionCard : Rectangle {
             wrapMode: Text.WordWrap
             text: card.what
             font.pixelSize: Cfg.fontPx
-            color: Theme.label
+            color: Theme.onSurface
         }
         Text {
             visible: card.status != 1 && card.steps != ""
@@ -94,7 +94,7 @@ PermissionCard : Rectangle {
             wrapMode: Text.WordWrap
             text: card.steps
             font.pixelSize: Cfg.fontPx - 1
-            color: Theme.labelSecondary
+            color: Theme.onSurfaceVariant
         }
         Row {
             spacing: 10

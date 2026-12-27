@@ -501,7 +501,7 @@ BarWindow : AppBarWindow {
 
     // The buttons' and highlights' corner radius: the setting, or the theme's
     // own for Default (-1).
-    property real cornerR: (Cfg.buttonOutlineRadius.value < 0 ? Theme.controlRadius : Cfg.buttonOutlineRadius.value)
+    property real cornerR: (Cfg.buttonOutlineRadius.value < 0 ? Theme.smallRadius : Cfg.buttonOutlineRadius.value)
     // Winzee's "Bars on": every monitor, or the primary's only. A bar not
     // wanted is hidden (its strip given back), shown again when it is.
     // A floating bar: the primary monitor's only (they would lie on top of
@@ -1612,14 +1612,14 @@ BarWindow : AppBarWindow {
                     Text {
                         x: 12
                         text: Clock.timeWithSeconds()
-                        font.pixelSize: 34 * Theme.desktopTextScale
+                        font.pixelSize: Theme.textSize(34)
                         font.weight: Font.Light
                         color: Look.text
                     }
                     Text {
                         x: 12
                         text: Clock.longDate()
-                        font.pixelSize: 16 * 4 / 3 * Theme.desktopTextScale   // 16 pt (the user's choice, 2026-11-26)
+                        font.pixelSize: Theme.textSize(16 * 4 / 3)   // 16 pt (the user's choice, 2026-11-26)
                         // The popout's own text colour, as the time and the month
                         // (the accent stood out from them; the user's choice, 2026-11-29).
                         color: Look.text
@@ -1628,8 +1628,8 @@ BarWindow : AppBarWindow {
                         id: calendarView
                         width: 324
                         showModeToggle: false
-                        fontSize: 16 * 4 / 3 * Theme.desktopTextScale   // 16 pt, not Fluent's 14 px body (the user's choice, 2026-11-26)
-                        headerFontSize: 14 * 4 / 3 * Theme.desktopTextScale   // the month-year button: 14 pt (the same)
+                        fontSize: Theme.textSize(16 * 4 / 3)   // 16 pt, not Fluent's 14 px body (the user's choice, 2026-11-26)
+                        headerFontSize: Theme.textSize(14 * 4 / 3)   // the month-year button: 14 pt (the same)
                         selectedDate: Date.today()
                         wheelEnabled: true
                     }

@@ -253,7 +253,7 @@ AppsMenuWindow : Window {
                 width: menu.sideW
                 height: menu.sideW
                 color: ownArea.containsMouse ? Look.menuHover : "transparent"
-                radius: Theme.controlRadius
+                radius: Theme.smallRadius
                 border.width: menu.aside == 0 ? 2 : 0
                 border.color: Look.accent
                 Glyph { anchors.centerIn: parent; name: "settings"; size: menu.sideGlyph; color: Look.text }
@@ -276,7 +276,7 @@ AppsMenuWindow : Window {
                 width: menu.sideW
                 height: menu.sideW
                 color: explorerArea.containsMouse ? Look.menuHover : "transparent"
-                radius: Theme.controlRadius
+                radius: Theme.smallRadius
                 border.width: menu.aside == 1 ? 2 : 0
                 border.color: Look.accent
                 Glyph { anchors.centerIn: parent; name: "finder"; size: menu.sideGlyph; color: Look.text }
@@ -297,7 +297,7 @@ AppsMenuWindow : Window {
                 width: menu.sideW
                 height: menu.sideW
                 color: settingsArea.containsMouse ? Look.menuHover : "transparent"
-                radius: Theme.controlRadius
+                radius: Theme.smallRadius
                 border.width: menu.aside == 2 ? 2 : 0
                 border.color: Look.accent
                 Glyph { anchors.centerIn: parent; name: "gear"; size: menu.sideGlyph; color: Look.text }
@@ -316,7 +316,7 @@ AppsMenuWindow : Window {
                 width: menu.sideW
                 height: menu.sideW
                 color: powerArea.containsMouse ? Look.menuHover : "transparent"
-                radius: Theme.controlRadius
+                radius: Theme.smallRadius
                 border.width: menu.aside == 3 ? 2 : 0
                 border.color: Look.accent
                 Glyph { anchors.centerIn: parent; name: "power"; size: menu.sideGlyph; color: Look.text }
@@ -542,7 +542,7 @@ AppsMenuWindow : Window {
                     y: 1
                     width: row.width - 8
                     height: row.height - 2
-                    radius: Theme.controlRadius
+                    radius: Theme.smallRadius
                     color: Look.menuHover
                     border.width: index == menu.sel && menu.aside < 0 ? 1 : 0
                     border.color: Look.accent
@@ -706,7 +706,7 @@ AppsMenuWindow : Window {
                         width: parent.width
                         // As tall as its text at the size set (34 at the default).
                         height: visible ? Math.max(34, Math.ceil(Cfg.appMenuFontPx * 1.35) + 12) : 0
-                        radius: Theme.controlRadius
+                        radius: Theme.smallRadius
                         color: placeArea.containsMouse ? Look.menuHover : "transparent"
                         border.width: menu.aside == index ? 2 : 0
                         border.color: Look.accent
@@ -746,7 +746,7 @@ AppsMenuWindow : Window {
                     // a large text had it run out over the apps.
                     width: Math.max(0, Math.min(shutText.implicitWidth + 24, panel.width - 20 - 29))
                     height: menu.shutH
-                    radius: Theme.controlRadius
+                    radius: Theme.smallRadius
                     color: shutArea.containsMouse ? Look.menuHover : Look.menuBg
                     border.width: menu.aside == 9 ? 2 : 0
                     border.color: Look.accent
@@ -764,7 +764,7 @@ AppsMenuWindow : Window {
                 Rectangle {
                     width: 28
                     height: menu.shutH   // as Shut down beside it (it stood 2 short of it)
-                    radius: Theme.controlRadius
+                    radius: Theme.smallRadius
                     color: shutMoreArea.containsMouse ? Look.menuHover : Look.menuBg
                     border.width: menu.aside == 10 ? 2 : 0
                     border.color: Look.accent
@@ -835,7 +835,7 @@ AppsMenuWindow : Window {
                     y: 3
                     width: tile.width - 6
                     height: tile.height - 6
-                    radius: Theme.controlRadius
+                    radius: Theme.smallRadius
                     color: Look.menuHover
                     border.width: index == menu.sel && menu.aside < 0 ? 1 : 0
                     border.color: Look.accent

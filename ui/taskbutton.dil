@@ -248,7 +248,7 @@ TaskButton : Item {
         width: btn.vertical ? btn.width - 2 * btn.inset : btn.width
         height: btn.vertical ? btn.height : btn.height - 2 * btn.inset
         // Corner radius: Default (-1) is the theme's own.
-        radius: (Cfg.buttonOutlineRadius.value < 0 ? Theme.controlRadius : Cfg.buttonOutlineRadius.value)
+        radius: (Cfg.buttonOutlineRadius.value < 0 ? Theme.smallRadius : Cfg.buttonOutlineRadius.value)
         // The window in front wins over hover, a hovered one a shade off the
         // accent: hover first left a clicked button looking unlit until the
         // pointer left it -- "a click responds slowly", while it was lit in

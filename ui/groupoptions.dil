@@ -87,7 +87,7 @@ GroupOptionsWindow : Window {
                 wrapMode: Text.WordWrap
                 text: dTr("The group's apps as a grid of icons, without their names. Rest the mouse on one for its name.")
                 font.pixelSize: Cfg.fontPx - 1
-                color: Theme.labelSecondary
+                color: Theme.onSurfaceVariant
             }
 
             Item { width: 1; height: 6 }
@@ -98,7 +98,7 @@ GroupOptionsWindow : Window {
                     anchors.verticalCenter: parent.verticalCenter
                     text: dTr("Columns:")
                     font.pixelSize: Cfg.fontPx
-                    color: iconsOnly.checked ? Theme.label : Theme.disabledText
+                    color: iconsOnly.checked ? Theme.onSurface : Theme.disabledText
                 }
                 SpinBox {
                     id: cols

@@ -10,19 +10,19 @@ import "glyph.dil"
 SearchClearButton : Rectangle {
     id: clear
 
-    property color hoverColor: Theme.rowHover
+    property color hoverColor: Dil.alpha(Theme.onSurface, Theme.hoveredOpacity)
     signal clicked()
 
     width: 24
     height: 24
-    radius: Theme.controlRadius
+    radius: Theme.smallRadius
     color: clearArea.containsMouse ? clear.hoverColor : "transparent"
 
     Glyph {
         anchors.centerIn: parent
         name: "close"   // Cancel
         size: 10
-        color: Theme.labelSecondary
+        color: Theme.onSurfaceVariant
     }
     MouseArea {
         id: clearArea

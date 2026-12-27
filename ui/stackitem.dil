@@ -56,7 +56,7 @@ StackItem : Item {
         y: 2 + item.offset
         width: item.width
         height: item.height - 4
-        radius: (Cfg.buttonOutlineRadius.value < 0 ? Theme.controlRadius : Cfg.buttonOutlineRadius.value)
+        radius: (Cfg.buttonOutlineRadius.value < 0 ? Theme.smallRadius : Cfg.buttonOutlineRadius.value)
         // As a task button's: the window in front wins over hover (a shade
         // off the accent while hovered); one being dragged shows the hover.
         color: item.moved ? Look.buttonHover

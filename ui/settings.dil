@@ -74,7 +74,7 @@ SettingsWindow : Window {
         y: 0
         width: 200
         height: parent.height
-        color: Theme.rowHover
+        color: Dil.alpha(Theme.onSurface, Theme.hoveredOpacity)
 
         TextField {
             id: find
@@ -125,8 +125,8 @@ SettingsWindow : Window {
                         // As tall as its text at the size set (34 at the default).
                         height: Math.max(34, Math.ceil((Cfg.fontPx + 1) * 1.35) + 10)
                         radius: 4
-                        color: sw.category == modelData && find.text == "" ? Theme.rowPressed
-                             : catArea.containsMouse ? Theme.rowHover : "transparent"
+                        color: sw.category == modelData && find.text == "" ? Dil.alpha(Theme.onSurface, Theme.pressedOpacity)
+                             : catArea.containsMouse ? Dil.alpha(Theme.onSurface, Theme.hoveredOpacity) : "transparent"
                         // The category in use: an accent mark at its left, as Windows' Settings.
                         Rectangle {
                             visible: sw.category == modelData && find.text == ""
@@ -144,7 +144,7 @@ SettingsWindow : Window {
                             elide: Text.ElideRight
                             text: SettingsUi.trText(modelData)   // modelData stays the key sw.category compares
                             font.pixelSize: Cfg.fontPx + 1
-                            color: Theme.label
+                            color: Theme.onSurface
                         }
                         MouseArea {
                             id: catArea
@@ -169,7 +169,7 @@ SettingsWindow : Window {
             width: 340
             wrapMode: Text.WordWrap
             text: dTr("Every setting goes back to Maczee's default. Pinned apps stay.")
-            color: Theme.label
+            color: Theme.onSurface
         }
         onAccepted: { SettingsUi.resetAll() }
     }
@@ -188,7 +188,7 @@ SettingsWindow : Window {
                 width: 420
                 wrapMode: Text.WordWrap
                 text: dTr("Your settings, pinned apps and their options, the task buttons' order and the apps launch history are replaced by the file's. Export first to keep them.")
-                color: Theme.label
+                color: Theme.onSurface
             }
             // What the file chosen would do (SettingsUi.importAsked), said
             // before any of it is read in: a backup may come from someone else.
@@ -196,7 +196,7 @@ SettingsWindow : Window {
                 width: 420
                 wrapMode: Text.WordWrap
                 text: sw.importSummary
-                color: Theme.labelSecondary
+                color: Theme.onSurfaceVariant
             }
             Text {
                 visible: sw.importWarnings != ""
@@ -204,14 +204,14 @@ SettingsWindow : Window {
                 wrapMode: Text.WordWrap
                 text: dTr("Look at these before you say yes. Import only a backup you made yourself or trust as you would a program:")
                 font.weight: Font.DemiBold
-                color: Theme.label
+                color: Theme.onSurface
             }
             Text {
                 visible: sw.importWarnings != ""
                 width: 420
                 wrapMode: Text.WrapAnywhere
                 text: sw.importWarnings
-                color: Theme.label
+                color: Theme.onSurface
             }
         }
         onAccepted: { SettingsUi.importConfirmed() }
@@ -246,7 +246,7 @@ SettingsWindow : Window {
             text: find.text != "" ? dTr("Found") : SettingsUi.trText(sw.category)
             font.pixelSize: Cfg.fontPx + 9
             font.weight: Font.DemiBold
-            color: Theme.label
+            color: Theme.onSurface
         }
 
         // A search that finds no setting says so: the page was just blank.
@@ -258,7 +258,7 @@ SettingsWindow : Window {
             elide: Text.ElideRight
             text: dTr("No settings found")
             font.pixelSize: Cfg.fontPx + 1
-            color: Theme.label
+            color: Theme.onSurface
             opacity: 0.6
         }
 
@@ -306,7 +306,7 @@ SettingsWindow : Window {
                     y: parent.height - 1
                     width: sw.rowW
                     height: 1
-                    color: Theme.separator
+                    color: Theme.outlineVariant
                 }
                 Text {
                     id: labelText
@@ -319,7 +319,7 @@ SettingsWindow : Window {
                     // label that did not fit could not be read at all.
                     wrapMode: Text.WordWrap
                     font.pixelSize: Cfg.fontPx + 1
-                    color: Theme.label
+                    color: Theme.onSurface
                 }
                 Text {
                     id: hintText
@@ -330,7 +330,7 @@ SettingsWindow : Window {
                     text: model.hint
                     wrapMode: Text.WordWrap
                     font.pixelSize: Cfg.fontPx - 1
-                    color: Theme.labelSecondary
+                    color: Theme.onSurfaceVariant
                 }
 
                 // Back to its default: shown for a setting that is not at it.
@@ -340,13 +340,13 @@ SettingsWindow : Window {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 26
                     height: 26
-                    radius: Theme.controlRadius
-                    color: resetArea.containsMouse ? Theme.rowPressed : "transparent"
+                    radius: Theme.smallRadius
+                    color: resetArea.containsMouse ? Dil.alpha(Theme.onSurface, Theme.pressedOpacity) : "transparent"
                     Text {
                         anchors.centerIn: parent
                         text: "\u21BA"   // an anticlockwise arrow: back
                         font.pixelSize: Cfg.fontPx
-                        color: Theme.labelSecondary
+                        color: Theme.onSurfaceVariant
                     }
                     MouseArea {
                         id: resetArea
@@ -469,7 +469,7 @@ SettingsWindow : Window {
                     wrapMode: Text.WordWrap
                     text: dTr("macOS asks you before an app may see or move other apps' windows. These are the permissions Maczee uses; each is given in System Settings > Privacy & Security, and this page follows as you change them.")
                     font.pixelSize: Cfg.fontPx
-                    color: Theme.labelSecondary
+                    color: Theme.onSurfaceVariant
                 }
 
                 PermissionCard {
@@ -527,7 +527,7 @@ SettingsWindow : Window {
                 wrapMode: Text.WordWrap
                 text: dTr("Export writes Maczee's whole setup to a file: every setting; the pinned apps and groups of the bars and the apps menu, with their options; the task buttons' order; how often each app was started. Paths in your home folder are written so another user or Mac finds them in its own. Import reads one back and replaces all of it; settings the file leaves out go back to their default.")
                 font.pixelSize: Cfg.fontPx
-                color: Theme.labelSecondary
+                color: Theme.onSurfaceVariant
             }
             Row {
                 spacing: 10
@@ -547,7 +547,7 @@ SettingsWindow : Window {
                 wrapMode: Text.WordWrap
                 text: SettingsUi.backupStatus
                 font.pixelSize: Cfg.fontPx
-                color: Theme.label
+                color: Theme.onSurface
             }
         }
 
@@ -564,7 +564,7 @@ SettingsWindow : Window {
                 wrapMode: Text.WordWrap
                 text: dTr("Every setting, on every page, goes back to what Maczee starts with: the bar, its buttons, the clock, the apps menu, the look and the Dock. Your pinned apps and the apps menu's pins stay as they are.")
                 font.pixelSize: Cfg.fontPx
-                color: Theme.labelSecondary
+                color: Theme.onSurfaceVariant
             }
             Button {
                 text: dTr("Reset every setting…")
@@ -594,28 +594,28 @@ SettingsWindow : Window {
                 Text {
                     text: "Maczee " + SettingsUi.version()
                     font.pixelSize: Cfg.fontPx + 4
-                    color: Theme.label
+                    color: Theme.onSurface
                 }
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: dTr("A taskbar for macOS, Winzee's for the Mac, written in C++ with its own UI framework: the bars, the apps menu and this window are its own; the Dock is kept out of sight while it runs.")
                     font.pixelSize: Cfg.fontPx
-                    color: Theme.labelSecondary
+                    color: Theme.onSurfaceVariant
                 }
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: dTr("Settings, pins and the apps list are kept in ~/Library/Application Support/Maczee/maczee.db.")
                     font.pixelSize: Cfg.fontPx
-                    color: Theme.labelSecondary
+                    color: Theme.onSurfaceVariant
                 }
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: dTr("Maczee is free and open source, under the MIT License. Copyright © 2026 riozebratubo. Provided \"as is\", without warranty of any kind.")
                     font.pixelSize: Cfg.fontPx
-                    color: Theme.labelSecondary
+                    color: Theme.onSurfaceVariant
                 }
 
                 Item { width: 1; height: 10 }
@@ -623,21 +623,21 @@ SettingsWindow : Window {
                     text: dTr("Licences")
                     font.pixelSize: Cfg.fontPx + 2
                     font.weight: Font.DemiBold
-                    color: Theme.label
+                    color: Theme.onSurface
                 }
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: dTr("Maczee's own, and those of the code built into it.")
                     font.pixelSize: Cfg.fontPx
-                    color: Theme.labelSecondary
+                    color: Theme.onSurfaceVariant
                 }
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: SettingsUi.thirdPartyNotices()
                     font.pixelSize: Cfg.fontPx - 1
-                    color: Theme.labelSecondary
+                    color: Theme.onSurfaceVariant
                 }
             }
         }

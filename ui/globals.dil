@@ -330,14 +330,14 @@ global Cfg reflect
     readonly property bool vertical: position == BarPosition.Left || position == BarPosition.Right
     // The text sizes in px (the settings keep tenths: 170 is 17.0): the app's
     // own windows (settings, dialogs), the bar's texts, the apps menu's --
-    // each in step with the style's own text on a desktop (cupertino's
-    // desktopTextScale, a step larger on a Mac: the user's choice, 2026-12-03).
-    readonly property real fontPx: fontSize.value / 10.0 * Theme.desktopTextScale
-    readonly property real barFontPx: barFontSize.value / 10.0 * Theme.desktopTextScale
-    readonly property real appMenuFontPx: appMenuFontSize.value / 10.0 * Theme.desktopTextScale
+    // each in step with the style's own text (Theme.textSize: cupertino's
+    // is a step larger on a Mac: the user's choice, 2026-12-03).
+    readonly property real fontPx: Theme.textSize(fontSize.value / 10.0)
+    readonly property real barFontPx: Theme.textSize(barFontSize.value / 10.0)
+    readonly property real appMenuFontPx: Theme.textSize(appMenuFontSize.value / 10.0)
     // The clock's sizes in px (the settings keep Winzee's points).
-    readonly property real clockTimePx: clockTimeFontSize.value * 4.0 / 3.0 * Theme.desktopTextScale
-    readonly property real clockDatePx: clockDateFontSize.value * 4.0 / 3.0 * Theme.desktopTextScale
+    readonly property real clockTimePx: Theme.textSize(clockTimeFontSize.value * 4.0 / 3.0)
+    readonly property real clockDatePx: Theme.textSize(clockDateFontSize.value * 4.0 / 3.0)
     // No tooltips on the bar's own items (hideTooltips or hideTaskbarTooltips),
     // none on task buttons (any of the three), none on pins (likewise).
     readonly property bool barTooltipsOff: hideTooltips || hideTaskbarTooltips

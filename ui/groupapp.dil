@@ -221,7 +221,7 @@ GroupAppTile : Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.controlRadius
+        radius: Theme.smallRadius
         color: tileArea.containsMouse || tile.moved ? Look.menuHover : "transparent"
     }
     Image {

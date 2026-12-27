@@ -108,7 +108,7 @@ PinOptionsWindow : Window {
             Text {
                 text: dTr("Name:")
                 font.pixelSize: Cfg.fontPx
-                color: Theme.label
+                color: Theme.onSurface
             }
             TextField {
                 id: appName
@@ -129,7 +129,7 @@ PinOptionsWindow : Window {
                 visible: opts.askCanOpenIn
                 text: dTr("Open in:")
                 font.pixelSize: Cfg.fontPx
-                color: Theme.label
+                color: Theme.onSurface
             }
             Row {
                 visible: opts.askCanOpenIn
@@ -158,7 +158,7 @@ PinOptionsWindow : Window {
                 wrapMode: Text.WordWrap
                 text: dTr("The folder the app starts in. Leave it empty to start in the app's own folder.")
                 font.pixelSize: Cfg.fontPx - 1
-                color: Theme.labelSecondary
+                color: Theme.onSurfaceVariant
             }
 
             Item { visible: opts.askCanOpenIn; width: 1; height: 10 }   // between two options
@@ -166,7 +166,7 @@ PinOptionsWindow : Window {
             Text {
                 text: dTr("Window:")
                 font.pixelSize: Cfg.fontPx
-                color: Theme.label
+                color: Theme.onSurface
             }
             // In src/pins.cpp kPlaces' order. Wider with larger text.
             ComboBox {
@@ -182,7 +182,7 @@ PinOptionsWindow : Window {
                     ? dTr("Its window takes that half once it opens; a second one the other.")
                     : dTr("Where its window goes when it starts from this pin, on the screen it opens on. macOS cannot start an app in place, so its window is moved there once it opens.")
                 font.pixelSize: Cfg.fontPx - 1
-                color: Theme.labelSecondary
+                color: Theme.onSurfaceVariant
             }
         }
 

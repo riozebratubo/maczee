@@ -69,7 +69,7 @@ NameAskWindow : Window {
             Text {
                 text: dTr("Name:")
                 font.pixelSize: Cfg.fontPx
-                color: Theme.label
+                color: Theme.onSurface
             }
             TextField {
                 id: field
