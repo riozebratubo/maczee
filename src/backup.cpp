@@ -26,6 +26,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>   // strlen (starts_with_nocase)
 #include <ctime>
 #include <cwctype>   // towlower (local_app_key)
 #include <functional>
@@ -805,13 +806,17 @@ std::string export_to(const std::wstring& path)
     return tr("could not write the whole file");
 }
 
-std::string import_from(const std::wstring& path)
+namespace {
+
+// A backup file read and taken apart: "" when it is one (`root` is it), else
+// why not. Nothing is changed.
+std::string read_backup(const std::wstring& path, Json& root)
 {
     std::string text;
     if (std::string why = read_file(path, text); !why.empty())
         return why;
     Reader r{ text };
-    Json   root = r.value();
+    root = r.value();
     // Nothing after it but blanks: a file cut short and joined to another,
     // or two backups pasted into one, was read up to its first object's end.
     r.ws();
@@ -833,7 +838,158 @@ std::string import_from(const std::wstring& path)
         if (!set || set->type != Json::Obj)
             return tr("it is not a Maczee backup");
     }
+    return "";
+}
 
+// ---- What a backup would do, said before it is read in (winzee's
+// backup_summary.h)
+//
+// A backup may come from someone else (its paths are written to travel): it
+// can pin anything -- a script, a program on a server -- under any name (a
+// pin's own "Name"). None of that is refused; it is counted here and shown
+// to the user, who then says yes or no (import_ask).
+
+// The paths a pin's token starts: an app's own, or each of a group's apps'
+// (pins.cpp: \x01 F <name> [options] [\x02 <cover>] \x01 <app> \x01 <app> ...).
+std::vector<std::string> pin_targets(const std::string& token, bool& group)
+{
+    group = token.size() >= 2 && token[0] == '\x01' && token[1] == 'F';
+    if (!group)
+        return token.empty() ? std::vector<std::string>{} : std::vector<std::string>{ token };
+    std::vector<std::string> out;
+    size_t                   at = token.find('\x01', 2);   // past the group's name, options and cover
+    while (at != std::string::npos)
+    {
+        const size_t end = token.find('\x01', at + 1);
+        std::string  app = token.substr(at + 1, end == std::string::npos ? std::string::npos : end - at - 1);
+        if (!app.empty())
+            out.push_back(std::move(app));
+        at = end;
+    }
+    return out;
+}
+
+bool starts_with_nocase(const std::string& s, const char* start)
+{
+    return strncasecmp(s.c_str(), start, strlen(start)) == 0;
+}
+
+// Not on this Mac's own disk: another volume (a server's share mounts as one,
+// as an external disk does: the path does not say which), or an automount.
+bool elsewhere(const std::string& path)
+{
+    return starts_with_nocase(path, "/Volumes/") || starts_with_nocase(path, "/Network/") ||
+           starts_with_nocase(path, "/net/");
+}
+
+// A script, or a program that runs whatever it is handed: what a pin that
+// looks like an app may hide. By the file's name alone (nothing is opened).
+bool runs_commands(const std::string& path)
+{
+    std::string p = path;
+    while (p.size() > 1 && p.back() == '/')
+        p.pop_back();
+    const size_t      slash = p.find_last_of('/');
+    const std::string file  = slash == std::string::npos ? p : p.substr(slash + 1);
+    const size_t      dot   = file.rfind('.');
+    const std::string ext   = dot == std::string::npos ? std::string() : file.substr(dot);
+    static const char* const kScripts[] = { ".sh",   ".command", ".tool", ".bash",  ".zsh",      ".csh",   ".fish",
+                                            ".scpt", ".scptd",   ".applescript",    ".workflow", ".action", ".terminal",
+                                            ".py",   ".rb",      ".pl",   ".js",    ".jar",      ".pkg",   ".mpkg" };
+    for (const char* e : kScripts)
+        if (strcasecmp(ext.c_str(), e) == 0)
+            return true;
+    static const char* const kRunners[] = { "sh",   "bash",   "zsh",     "csh",  "tcsh", "ksh", "dash",
+                                            "fish", "python", "python3", "perl", "ruby", "osascript" };
+    for (const char* r : kRunners)
+        if (strcasecmp(file.c_str(), r) == 0)
+            return true;
+    return false;
+}
+
+struct ImportSummary
+{
+    int settings = 0, bar_apps = 0, menu_apps = 0, groups = 0;
+    std::vector<std::string> elsewhere, commands;                // pinned paths to look at, each once
+    std::vector<std::pair<std::string, std::string>> named;      // a name of the file's own, and what it starts
+};
+
+ImportSummary summarize(const Json& root)
+{
+    ImportSummary s;
+    if (const Json* set = root.get("settings"); set && set->type == Json::Obj)
+        s.settings = (int)set->o.size();
+    auto note = [](std::vector<std::string>& list, const std::string& path) {
+        if (std::find(list.begin(), list.end(), path) == list.end())
+            list.push_back(path);
+    };
+    if (const Json* pins = root.get("pins"))
+        for (const bool bar : { true, false })
+        {
+            const Json* byMon = pins->get(bar ? "bar" : "menu");
+            if (!byMon || byMon->type != Json::Obj)
+                continue;
+            for (const auto& entry : byMon->o)
+                for (const auto& v : entry.second.a)
+                {
+                    if (v.type != Json::Str)
+                        continue;
+                    bool       group   = false;
+                    const auto targets = pin_targets(v.s, group);
+                    s.groups += group ? 1 : 0;
+                    for (const auto& path : targets)
+                    {
+                        ++(bar ? s.bar_apps : s.menu_apps);
+                        if (elsewhere(path))
+                            note(s.elsewhere, path);
+                        if (runs_commands(path))
+                            note(s.commands, path);
+                    }
+                }
+        }
+    if (const Json* names = root.get("pinName"); names && names->type == Json::Obj)
+        for (const auto& entry : names->o)
+            if (entry.second.type == Json::Str && !entry.second.s.empty())
+                s.named.emplace_back(entry.second.s, entry.first);
+    return s;
+}
+
+// What to look at before saying yes, the first few of each: "" when there is
+// nothing.
+std::string warning_text(const ImportSummary& s)
+{
+    constexpr size_t kShown = 4;
+    std::string      out;
+    auto             add = [&](const std::string& heading, const std::vector<std::string>& items) {
+        if (items.empty())
+            return;
+        out += (out.empty() ? "" : "\n\n") + heading;
+        for (size_t i = 0; i < items.size() && i < kShown; ++i)
+            out += "\n    " + items[i];
+        if (items.size() > kShown)
+            out += "\n    " + tr_args("...and %1 more", { std::to_string(items.size() - kShown) });
+    };
+    add(tr("Pinned apps on another disk or a server:"), s.elsewhere);
+    add(tr("Pinned scripts, or programs that run commands:"), s.commands);
+    std::vector<std::string> named;
+    for (const auto& [name, path] : s.named)
+        named.push_back(name + "  =  " + path);
+    add(tr("Pins shown under a name the file gives them, and what each really starts:"), named);
+    return out;
+}
+
+// The file chosen, read and held until the user's answer: the very contents
+// that were shown are read in, not the file from the disk a second time.
+struct Pending
+{
+    bool        there = false;
+    Json        root;
+    std::string file;   // its name, for the status line
+};
+Pending g_pending;
+
+std::string import_backup(const Json& root)
+{
     // Every list it replaces can be read now. One that cannot is not written
     // over either (store.cpp may_write): the import went through without it,
     // and "Imported" was said with the old pins still there. Nothing is
@@ -1042,6 +1198,15 @@ std::string import_from(const std::wstring& path)
     return "";
 }
 
+} // namespace
+
+std::string import_from(const std::wstring& path)
+{
+    Json              root;
+    const std::string why = read_backup(path, root);
+    return why.empty() ? import_backup(root) : why;
+}
+
 void export_ask()
 {
     status("");
@@ -1054,10 +1219,43 @@ void export_ask()
 void import_ask()
 {
     status("");
+    g_pending = Pending{};
     ask(false, [](const std::wstring& path) {
-        std::string why = import_from(path);
-        status(why.empty() ? tr_args("Imported from %1.", { file_name(path) }) : tr_args("Not imported: %1.", { why }));
+        Pending           p;
+        const std::string why = read_backup(path, p.root);
+        if (!why.empty())
+        {
+            status(tr_args("Not imported: %1.", { why }));
+            return;
+        }
+        p.there   = true;
+        p.file    = file_name(path);
+        g_pending = std::move(p);
+        const ImportSummary s = summarize(g_pending.root);
+        ui::SettingsUi::importAsked(
+            g_pending.file,
+            tr_args("%1 settings; %2 apps pinned to the bars (%3 groups) and %4 to the apps menu.",
+                    { std::to_string(s.settings), std::to_string(s.bar_apps), std::to_string(s.groups),
+                      std::to_string(s.menu_apps) }),
+            warning_text(s));
     });
+}
+
+void import_confirmed()
+{
+    if (!g_pending.there)
+        return;   // asked twice, or nothing chosen
+    Pending p;
+    std::swap(p, g_pending);
+    const std::string why = import_backup(p.root);
+    status(why.empty() ? tr_args("Imported from %1.", { p.file }) : tr_args("Not imported: %1.", { why }));
+}
+
+void import_canceled()
+{
+    if (g_pending.there)
+        status(tr_args("Not imported: %1 was left as it is.", { g_pending.file }));
+    g_pending = Pending{};
 }
 
 } // namespace backup

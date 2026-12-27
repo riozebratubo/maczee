@@ -897,9 +897,59 @@ struct NameAsk
 };
 NameAsk g_ask;
 
+// A pinned app's options (its Options window: "Name", "Open in", "Window")
+// are kept by the pin's path, and stayed when the pin went: an app pinned
+// again months later came back under the name and with the layout its old pin
+// had, with nothing to say why. Dropped here, after a list was written, for
+// every path pinned nowhere any more -- on no bar's list (the shared one,
+// each monitor's), in no group, and not in an apps menu's pins (which show
+// the same name). Nothing is dropped when a list could not be read: an empty
+// answer then is not "pinned nowhere".
+void drop_orphan_options()
+{
+    const auto open_in = store::pin_open_ins();
+    const auto place   = store::pin_places();
+    const auto name    = store::pin_names();
+    if (open_in.empty() && place.empty() && name.empty())
+        return;
+    const unsigned                  failures = store::read_failures();
+    std::unordered_set<std::string> pinned;
+    for (const store::PinList which : { store::BarPins, store::MenuPins })
+    {
+        std::vector<std::string> monitors = store::pin_monitors(which);
+        monitors.push_back("");   // the shared list (pin_monitors leaves it out)
+        for (const auto& m : monitors)
+            for (const auto& t : store::pins(which, m))
+            {
+                if (!is_group_token(t))
+                {
+                    pinned.insert(t);
+                    continue;
+                }
+                for (const auto& child : parse_group(t).children)
+                    pinned.insert(child);
+            }
+    }
+    if (store::read_failures() != failures)
+        return;
+    int dropped = 0;
+    for (const auto& [path, v] : open_in)
+        if (!pinned.count(path))
+            store::set_pin_open_in(path, {}), ++dropped;
+    for (const auto& [path, v] : place)
+        if (!pinned.count(path))
+            store::set_pin_place(path, {}), ++dropped;
+    for (const auto& [path, v] : name)
+        if (!pinned.count(path))
+            store::set_pin_name(path, {}), ++dropped;
+    if (dropped)
+        dil::log_info("maczee", "pins: %d option(s) of apps no longer pinned dropped", dropped);
+}
+
 void write(const std::string& screen, const std::vector<std::string>& list)
 {
     store::set_pins(store::BarPins, list_key(screen), list);
+    drop_orphan_options();
     // Bars sharing the list (all of them, without per-monitor pins) follow.
     refresh_all();
 }
@@ -1661,6 +1711,7 @@ void options_answered(int ticket, bool ok, const std::string& name, const std::s
         store::set_pin_name(path, own);
         dil::log_info("maczee", "pins: %s is named %s", path.c_str(), own.empty() ? "by default" : own.c_str());
         refresh_all();
+        apps::refresh_icons();   // the apps menu's pin of it shows the same name
     }
     // Trimmed, without a trailing '/' (but "/" kept), quotes dropped (a path
     // pasted from Finder's "Copy as Pathname" in quotes).

@@ -265,6 +265,19 @@ std::string pin_name(const std::string& p)
     return stem(p);
 }
 
+// A menu pin's name as its row shows it: the user's own, when the same path
+// is pinned on a bar and named there (its Options' "Name") -- the bar showed
+// that name and the menu's pin of the same app the default one -- else the
+// app's as the list has it (`listed`, null: no app of the list), else
+// pin_name's.
+std::string menu_pin_name(const std::string& p, const mz::db::App* listed)
+{
+    const std::string own = store::pin_name(p);
+    if (!own.empty())
+        return own;
+    return listed ? listed->name : pin_name(p);
+}
+
 // A pin's icon: a pane of System Settings draws System Settings'.
 std::string pin_icon(const std::string& p) { return tool_icon(p); }
 
@@ -283,7 +296,7 @@ void pinned_rows(const std::vector<std::string>& pinned, std::vector<ui::AppRow>
         ui::AppRow         r;
         const mz::db::App* a = app_at(p);
         r.key    = "p:" + p;
-        r.name   = a ? a->name : pin_name(p);
+        r.name   = menu_pin_name(p, a);
         r.icon   = pin_icon(p);
         r.path   = p;
         r.pinned = true;

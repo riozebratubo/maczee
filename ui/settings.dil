@@ -176,17 +176,59 @@ SettingsWindow : Window {
 
     Dialog {
         id: importAsk
-        title: dTr("Import a backup?")
+        title: dTr("Import %1?").arg(sw.importFile)
         modal: true
         standardButtons: Dialog.Yes | Dialog.No
         anchors.centerIn: parent
-        Text {
-            width: 340
-            wrapMode: Text.WordWrap
-            text: dTr("Your settings, pinned apps and their options, the task buttons' order and the apps launch history are replaced by the file's. Export first to keep them.")
-            color: Theme.label
+        // The question, what the file holds, and what to look at.
+        Column {
+            width: 420
+            spacing: 10
+            Text {
+                width: 420
+                wrapMode: Text.WordWrap
+                text: dTr("Your settings, pinned apps and their options, the task buttons' order and the apps launch history are replaced by the file's. Export first to keep them.")
+                color: Theme.label
+            }
+            // What the file chosen would do (SettingsUi.importAsked), said
+            // before any of it is read in: a backup may come from someone else.
+            Text {
+                width: 420
+                wrapMode: Text.WordWrap
+                text: sw.importSummary
+                color: Theme.labelSecondary
+            }
+            Text {
+                visible: sw.importWarnings != ""
+                width: 420
+                wrapMode: Text.WordWrap
+                text: dTr("Look at these before you say yes. Import only a backup you made yourself or trust as you would a program:")
+                font.weight: Font.DemiBold
+                color: Theme.label
+            }
+            Text {
+                visible: sw.importWarnings != ""
+                width: 420
+                wrapMode: Text.WrapAnywhere
+                text: sw.importWarnings
+                color: Theme.label
+            }
         }
-        onAccepted: { SettingsUi.importSettings() }
+        onAccepted: { SettingsUi.importConfirmed() }
+        // No, Escape or a press outside it: the file is let go.
+        onRejected: { SettingsUi.importCanceled() }
+    }
+    property string importFile: ""
+    property string importSummary: ""
+    property string importWarnings: ""
+    Connections {
+        target: SettingsUi
+        onImportAsked: {
+            sw.importFile = file
+            sw.importSummary = summary
+            sw.importWarnings = warnings
+            importAsk.open()
+        }
     }
 
     // ---- the settings
@@ -273,7 +315,9 @@ SettingsWindow : Window {
                     // (Room kept for the reset button, there or not.)
                     width: sw.ctlBoxX - x - 10 - 30
                     text: model.label
-                    elide: Text.ElideRight
+                    // On a second line rather than cut short ("..."): a
+                    // label that did not fit could not be read at all.
+                    wrapMode: Text.WordWrap
                     font.pixelSize: Cfg.fontPx + 1
                     color: Theme.label
                 }
@@ -493,7 +537,8 @@ SettingsWindow : Window {
                 }
                 Button {
                     text: dTr("Import…")
-                    onClicked: { importAsk.open() }
+                    // The file first; what it would do is then asked (importAsk).
+                    onClicked: { SettingsUi.importSettings() }
                 }
             }
             Text {

@@ -33,6 +33,8 @@ public:
     int parseTenths(const std::string& text) const override { return mz::settings_ui::parse_tenths(text); }
     void exportSettings() override { mz::backup::export_ask(); }
     void importSettings() override { mz::backup::import_ask(); }
+    void importConfirmed() override { mz::backup::import_confirmed(); }
+    void importCanceled() override { mz::backup::import_canceled(); }
     void checkPermissions() override { mz::settings_ui::check_permissions(); }
     void askPermission(const std::string& which) override { mz::settings_ui::ask_permission(which); }
     void openPermissionPane(const std::string& which) override { mz::settings_ui::open_permission_pane(which); }
