@@ -56,7 +56,7 @@ std::string monitor_list(store::PinList list, const std::string& screen);
 // with no working folder of the caller's choosing. `place`: its window
 // layout (store::pin_place), "" as the app places it. `new_instance`: a
 // running app makes another window (its own File > New Window; a second
-// copy, open -n, only when it has none) -- a pin's click, a task button's
+// copy, open -n, only when it has none) -- a pin's or a task button's
 // Shift+click, "New window" -- else a running app is only brought forward.
 void launch(const std::string& path, const std::string& screen = {}, const std::string& open_in = {},
             const std::string& place = {}, bool new_instance = false);

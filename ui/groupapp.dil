@@ -41,25 +41,25 @@ GroupAppMenu : Menu {
     }
     MenuSeparator { visible: appMenu.jumps.rows.length > 0 }
     MenuItem {
-        text: qsTr("Open")
+        text: dTr("Open")
         onTriggered: { Pins.launchPin(appMenu.path, appMenu.screenName) }
     }
     MenuItem {
-        text: qsTr("Options...")
+        text: dTr("Options...")
         onTriggered: { Pins.askOptions(appMenu.path) }
     }
     MenuSeparator {}
     MenuItem {
-        text: qsTr("Take out of group")
+        text: dTr("Take out of group")
         onTriggered: { Pins.takeOutOfGroup(appMenu.groupRef, ChildRef { at: appMenu.childAt, path: appMenu.path }) }
     }
     MenuItem {
-        text: qsTr("Use as group cover")
+        text: dTr("Use as group cover")
         onTriggered: { Pins.setGroupCover(appMenu.groupRef, ChildRef { at: appMenu.childAt, path: appMenu.path }) }
     }
     MenuSeparator {}
     MenuItem {
-        text: qsTr("Unpin from group")
+        text: dTr("Unpin from group")
         onTriggered: { Pins.removeFromGroup(appMenu.groupRef, ChildRef { at: appMenu.childAt, path: appMenu.path }) }
     }
 }
@@ -106,13 +106,13 @@ GroupAppRow : MenuItem {
     // drag was taken for a scroll and never let go (stackitem.dil).
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Dil.LeftButton | Dil.RightButton
         preventStealing: true
         onPressed: (mouse) => {
             appRow.moved = false
             appRow.dragDelta = 0
             appRow.pressAt = mouse.y
-            appRow.leftPress = mouse.button == Qt.LeftButton
+            appRow.leftPress = mouse.button == Dil.LeftButton
         }
         onCanceled: {
             appRow.moved = false
@@ -139,7 +139,7 @@ GroupAppRow : MenuItem {
             // sideways): no click, as on a bar pin (bar.dil) -- it still
             // launched (winzee 2026-12-10 d).
             if (mouse.x < 0 || mouse.y < 0 || mouse.x >= appRow.width || mouse.y >= appRow.height) { return }
-            if (mouse.button == Qt.RightButton) {
+            if (mouse.button == Dil.RightButton) {
                 appRow.openAppMenu()
             } else if (appRow.leftPress) {
                 Pins.launchPin(appRow.path, appRow.screenName)
@@ -239,7 +239,7 @@ GroupAppTile : Item {
         id: tileArea
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Dil.LeftButton | Dil.RightButton
         preventStealing: true
         ToolTip.text: tile.name
         ToolTip.visible: !Cfg.hideTooltips && containsMouse && tile.name != "" && !tile.moved && !appMenu.opened
@@ -250,7 +250,7 @@ GroupAppTile : Item {
             tile.dragY = 0
             tile.pressX = mouse.x
             tile.pressY = mouse.y
-            tile.leftPress = mouse.button == Qt.LeftButton
+            tile.leftPress = mouse.button == Dil.LeftButton
         }
         onCanceled: {
             tile.moved = false
@@ -278,7 +278,7 @@ GroupAppTile : Item {
             }
             // Let go off the tile: no click (as a row's, above).
             if (!tileArea.containsMouse) { return }
-            if (mouse.button == Qt.RightButton) {
+            if (mouse.button == Dil.RightButton) {
                 appMenu.load()
                 appMenu.openBeside()
             } else if (tile.leftPress) {

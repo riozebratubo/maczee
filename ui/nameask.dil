@@ -67,7 +67,7 @@ NameAskWindow : Window {
             spacing: 6
 
             Text {
-                text: qsTr("Name:")
+                text: dTr("Name:")
                 font.pixelSize: Cfg.fontPx
                 color: Theme.label
             }
@@ -88,14 +88,15 @@ NameAskWindow : Window {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 14
             spacing: 10
+            // Cancel, then OK: the default one rightmost, as macOS has it.
             Button {
-                text: qsTr("OK")
-                enabled: field.text.trim() != ""
-                onClicked: { ask.finish(true) }
+                text: dTr("Cancel")
+                onClicked: { ask.finish(false) }
             }
             Button {
-                text: qsTr("Cancel")
-                onClicked: { ask.finish(false) }
+                text: dTr("OK")
+                enabled: field.text.trim() != ""
+                onClicked: { ask.finish(true) }
             }
         }
     }

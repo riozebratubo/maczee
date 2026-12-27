@@ -241,7 +241,10 @@ TaskButton : Item {
     property real inset: 2
 
     // Below this width only the icon is shown, centred.
-    property bool iconOnly: width < iconPx + 40
+    // On a left or right bar with "Titles on a vertical bar" off, whatever
+    // its width: decided by the width alone, a thick bar showed a stub of
+    // each title beside an icon off its centre.
+    property bool iconOnly: (btn.vertical && !Cfg.showTitlesOnVertical) || width < iconPx + 40
     property real iconPx: Math.max(16, Math.min(Cfg.appButtonIconSize.value, face.height - 12))
     property bool dimmed: btn.minimized && Cfg.showMinimizedIndicator && Cfg.minimizedIndicatorType == MinimizedIndicator.Dimmed
 
@@ -259,8 +262,8 @@ TaskButton : Item {
         // accent: hover first left a clicked button looking unlit until the
         // pointer left it -- "a click responds slowly", while it was lit in
         // ~30 ms (2026-11-26, timed in shell.log).
-        color: btn.active ? (area.containsMouse ? (Look.dark ? Qt.lighter(Look.buttonActive, 1.15)
-                                                             : Qt.darker(Look.buttonActive, 1.1))
+        color: btn.active ? (area.containsMouse ? (Look.dark ? Dil.lighter(Look.buttonActive, 1.15)
+                                                             : Dil.darker(Look.buttonActive, 1.1))
                                                 : Look.buttonActive)
              : area.containsMouse ? Look.buttonHover
              : btn.flashing ? Look.attention
@@ -384,7 +387,7 @@ TaskButton : Item {
         id: area
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        acceptedButtons: Dil.LeftButton | Dil.MiddleButton | Dil.RightButton
         // The window's title while the mouse rests on a button that shows only
         // its icon (a narrow one, a vertical bar without titles) or cuts its
         // title short ("..."), and no preview says it (showThumbnails off):
@@ -392,6 +395,8 @@ TaskButton : Item {
         ToolTip.text: btn.title
         ToolTip.visible: !Cfg.taskButtonTooltipsOff && containsMouse && (btn.iconOnly || titleText.truncated) && !Cfg.showThumbnails && btn.title != ""
                          && !btn.moved && !stackMenu.opened
+                         // Not over its own menus: the tip came up on them (as the pins', bar.dil).
+                         && !winMenu.opened && !stackMenuOwn.opened && !closeAllAsk.opened
         ToolTip.delay: 500
         // The window's thumbnail while the mouse rests here (src/thumbs.cpp);
         // a stack's column instead, for a stack.
@@ -410,11 +415,11 @@ TaskButton : Item {
             // goes. (A stack button's click decides about its own column; a
             // drag of it closes it as the drag starts.) A right press opens
             // the button's menu: the column goes for it, which it covered.
-            if (stackMenu.opened && (!btn.rep || mouse.button == Qt.RightButton)) { stackMenu.close() }
+            if (stackMenu.opened && (!btn.rep || mouse.button == Dil.RightButton)) { stackMenu.close() }
             btn.moved = false
             btn.dropDone = false
             btn.pressAt = btn.vertical ? mouse.y : mouse.x
-            btn.leftPress = mouse.button == Qt.LeftButton
+            btn.leftPress = mouse.button == Dil.LeftButton
         }
         onPositionChanged: (mouse) => {
             if (!pressed || !btn.leftPress || !Cfg.reorderTaskButtons) { return }
@@ -447,10 +452,10 @@ TaskButton : Item {
         }
         onClicked: (mouse) => {
             if (btn.moved || btn.dropDone) { return }
-            if (mouse.button == Qt.MiddleButton) {
+            if (mouse.button == Dil.MiddleButton) {
                 // (A stack button is no window to close.)
                 if (Cfg.middleClickClose && !btn.rep) { Tasks.close(btn.key) }
-            } else if (mouse.button == Qt.RightButton) {
+            } else if (mouse.button == Dil.RightButton) {
                 btn.openWindowMenu()
             } else if (!btn.rep && Cfg.shiftClickNewInstance && Tasks.shiftHeld()) {
                 // Shift+click: another instance of its app (a stack
@@ -482,30 +487,30 @@ TaskButton : Item {
     BarMenu {
         id: stackMenuOwn
         MenuItem {
-            text: qsTr("Pop first")
+            text: dTr("Pop first")
             onTriggered: { Tasks.stackPop(btn.key, true) }
         }
         MenuItem {
-            text: qsTr("Open all")
+            text: dTr("Open all")
             onTriggered: { Tasks.stackOpenAll(btn.key) }
         }
         MenuItem {
-            text: qsTr("Hide all")
+            text: dTr("Hide all")
             onTriggered: { Tasks.stackHideAll(btn.key) }
         }
         MenuItem {
-            text: qsTr("Pop last")
+            text: dTr("Pop last")
             onTriggered: { Tasks.stackPop(btn.key, false) }
         }
         // Closing them all is asked first (closeAllAsk).
         MenuItem {
-            text: qsTr("Close all...")
+            text: dTr("Close all...")
             onTriggered: { btn.askCloseAll() }
         }
         MenuSeparator {}
         // Its windows spread on the bar where it was, in its order.
         MenuItem {
-            text: qsTr("Break the stack")
+            text: dTr("Break the stack")
             onTriggered: { Tasks.breakStack(btn.key) }
         }
     }
@@ -519,14 +524,14 @@ TaskButton : Item {
         id: closeAllAsk
         MenuItem {
             enabled: false
-            text: qsTr("Close the stack's %1 windows?").arg(btn.stackCount)
+            text: dTr("Close the stack's %1 windows?").arg(btn.stackCount)
         }
         MenuItem {
-            text: qsTr("Close all")
+            text: dTr("Close all")
             onTriggered: { Tasks.stackCloseAll(btn.key) }
         }
         MenuItem {
-            text: qsTr("Cancel")
+            text: dTr("Cancel")
         }
     }
 

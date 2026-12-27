@@ -21,13 +21,15 @@ PermissionCard : Rectangle {
     signal paneAsked()
     signal extraAsked()
 
-    readonly property color stateColor: card.status == 1 ? "#30B34F"
+    // Darker on the light theme: the dark one's green and orange were
+    // about 2:1 against a light page.
+    readonly property color stateColor: card.status == 1 ? (Theme.dark ? "#30B34F" : "#1E8E3E")
                                       : card.status == 3 ? Theme.labelSecondary
-                                      : "#E8900C"
-    readonly property string stateText: card.status == 1 ? qsTr("Allowed")
-                                       : card.status == 2 ? qsTr("Waiting for approval")
-                                       : card.status == 3 ? qsTr("Not in use")
-                                       : qsTr("Not allowed")
+                                      : (Theme.dark ? "#E8900C" : "#B25E00")
+    readonly property string stateText: card.status == 1 ? dTr("Allowed")
+                                       : card.status == 2 ? dTr("Waiting for approval")
+                                       : card.status == 3 ? dTr("Not in use")
+                                       : dTr("Not allowed")
 
     height: inner.height + 28
     radius: 8
@@ -102,7 +104,7 @@ PermissionCard : Rectangle {
                 onClicked: { card.asked() }
             }
             Button {
-                text: qsTr("Open System Settings")
+                text: dTr("Open System Settings")
                 onClicked: { card.paneAsked() }
             }
             Button {

@@ -882,11 +882,19 @@ void rescan()
     const bool        same_langs = !store::is_open() || store::meta(kNameLanguagesKey) == langs;
     if (!same_langs)
         dil::log_info("maczee", "apps: the languages are now %s: every app's name read again", langs.c_str());
-    work::run("apps: scan", [pass, langs, previous = same_langs ? g_apps : std::vector<mz::db::App>(),
-                             extra = extra_apps()] {
-        auto apps = engine::scan_apps(pass, previous, extra);
-        dil::post([apps = std::move(apps), langs]() mutable { scanned(std::move(apps), langs); });
-    });
+    const bool started =
+        work::run("apps: scan", [pass, langs, previous = same_langs ? g_apps : std::vector<mz::db::App>(),
+                                 extra = extra_apps()] {
+            auto apps = engine::scan_apps(pass, previous, extra);
+            if (work::ending())
+                return;   // Maczee is ending: nothing is handed back to a frame thread on its way out
+            dil::post([apps = std::move(apps), langs]() mutable { scanned(std::move(apps), langs); });
+        });
+    // Not started (no thread to be had): no scan is running, so the next
+    // change scans again -- left marked as scanning, every later one only
+    // asked for "once more after it", and none ever ran.
+    if (!started)
+        g_scanning = false;
 }
 
 OwnWindow menu_window() { return own_window(kMenuTitle); }
@@ -953,6 +961,30 @@ void place()
         return;
     }
     place_window(h);
+}
+
+// The height the menu may take on its screen, told to the window in dp
+// (AppsMenu.roomH): the screen's under the menu bar, less a top or bottom
+// bar's strip and the menu's margin. 0 when the screen is not known.
+void tell_room()
+{
+    double room = 0;
+    RECT   full{}, wa{};
+    if (engine::monitor_frame(monitor_named(g_screen), full, wa))
+    {
+        long hgt = wa.bottom - wa.top;
+        RECT br{};
+        const OwnWindow bar = bar_window(g_screen);
+        const auto      pos = ui::Cfg::position();
+        if (bar && own_window_rect(bar, br) && pos != ui::BarPosition::Left && pos != ui::BarPosition::Right)
+            hgt -= br.bottom - br.top;
+        hgt -= std::lround(app::dp_points(ui::Cfg::appMenuMargin().value));
+        const double point = app::dp_points(1.0);   // a dp, in points
+        if (point > 0 && hgt > 0)
+            room = std::floor(hgt / point);
+    }
+    if (ui::AppsMenu::roomH() != room)
+        ui::AppsMenu::set_roomH(room);
 }
 
 void place_window(OwnWindow h)
@@ -1112,6 +1144,8 @@ void scan_disk_for_apps()
     // (May last: the whole disk is searched.)
     const bool started = work::run("apps: disk search", [known = std::move(known)] {
         auto found = engine::find_unregistered_apps(known);
+        if (work::ending())
+            return;   // as the scan's: the end does not wait for this one
         dil::post([found = std::move(found)] {
             busy = false;
             // The ones found before, while still there, and the new ones.
@@ -1137,7 +1171,7 @@ void scan_disk_for_apps()
             dil::log_info("maczee", "apps: the disk search found %zu new app(s)", found.size());
             if (!found.empty())
                 rescan();   // listed now, each under its top folder ("Qt")
-            mac::ask(tr("Scan disk for new unregistered apps"),
+            mac::ask(tr("Search the disk for other apps"),
                      found.empty() ? tr("No new apps were found outside the app folders.")
                                    : tr("Added to the apps menu:") + names,
                      { tr("OK") });
@@ -1198,6 +1232,7 @@ void toggle(const std::string& screen)
     ui::AppsMenu::set_query("");
     load_launches();   // the counts as they are now (launches since the last opening)
     refresh();
+    tell_room();   // before it opens: its size is worked out as it does (appsmenu.dil fitSize)
     set_open(true);
     dil::post([] { place(); });
 }

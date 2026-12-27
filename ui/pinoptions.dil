@@ -115,7 +115,7 @@ PinOptionsWindow : Window {
             spacing: 6
 
             Text {
-                text: qsTr("Name:")
+                text: dTr("Name:")
                 font.pixelSize: Cfg.fontPx
                 color: Theme.label
             }
@@ -131,12 +131,17 @@ PinOptionsWindow : Window {
 
             Item { width: 1; height: 10 }   // between two options
 
+            // "Open in", only for what starts in a folder: never a Mac app
+            // (src/pins.cpp launch), where it stood greyed out for good, a
+            // third of the window, under a line saying it does nothing.
             Text {
-                text: qsTr("Open in:")
+                visible: opts.askCanOpenIn
+                text: dTr("Open in:")
                 font.pixelSize: Cfg.fontPx
-                color: opts.askCanOpenIn ? Theme.label : Theme.disabledText
+                color: Theme.label
             }
             Row {
+                visible: opts.askCanOpenIn
                 width: fields.width
                 spacing: 10
                 TextField {
@@ -144,32 +149,31 @@ PinOptionsWindow : Window {
                     width: fields.width - browse.width - 10
                     enabled: opts.askCanOpenIn
                     // Where it starts when left empty.
-                    placeholderText: opts.askDefault != "" ? opts.askDefault : qsTr("Its own folder")
+                    placeholderText: opts.askDefault != "" ? opts.askDefault : dTr("Its own folder")
                     font.pixelSize: Cfg.fontPx
                     onAccepted: { opts.finish(true) }
                     Keys.onEscapePressed: { opts.finish(false) }
                 }
                 Button {
                     id: browse
-                    text: qsTr("Browse...")
+                    text: dTr("Browse...")
                     enabled: opts.askCanOpenIn
                     onClicked: { Pins.browseOpenIn(opts.askTicket, openIn.text != "" ? openIn.text : opts.askDefault) }
                 }
             }
             Text {
+                visible: opts.askCanOpenIn
                 width: fields.width
                 wrapMode: Text.WordWrap
-                text: opts.askCanOpenIn
-                    ? qsTr("The folder the app starts in. Leave it empty to start in the app's own folder.")
-                    : qsTr("This app does not start in a folder (a Mac app, a folder).")
+                text: dTr("The folder the app starts in. Leave it empty to start in the app's own folder.")
                 font.pixelSize: Cfg.fontPx - 1
                 color: Theme.labelSecondary
             }
 
-            Item { width: 1; height: 10 }   // between two options
+            Item { visible: opts.askCanOpenIn; width: 1; height: 10 }   // between two options
 
             Text {
-                text: qsTr("Window:")
+                text: dTr("Window:")
                 font.pixelSize: Cfg.fontPx
                 color: Theme.label
             }
@@ -177,15 +181,15 @@ PinOptionsWindow : Window {
             ComboBox {
                 id: place
                 width: Math.min(fields.width, 260 + 10 * Math.max(0, Cfg.fontPx - 17))
-                model: [qsTr("As the app places it"), qsTr("Maximized"), qsTr("Left half"), qsTr("Right half"),
-                        qsTr("Top half"), qsTr("Bottom half"), qsTr("Snap 1/2, right first"), qsTr("Snap 1/2, left first")]
+                model: [dTr("As the app places it"), dTr("Maximized"), dTr("Left half"), dTr("Right half"),
+                        dTr("Top half"), dTr("Bottom half"), dTr("Snap 1/2, right first"), dTr("Snap 1/2, left first")]
             }
             Text {
                 width: fields.width
                 wrapMode: Text.WordWrap
                 text: place.currentIndex >= 6
-                    ? qsTr("Its window takes that half once it opens; a second one the other.")
-                    : qsTr("Where its window goes when it starts from this pin, on the monitor it opens on. macOS cannot start an app in place, so its window is moved there once it opens.")
+                    ? dTr("Its window takes that half once it opens; a second one the other.")
+                    : dTr("Where its window goes when it starts from this pin, on the screen it opens on. macOS cannot start an app in place, so its window is moved there once it opens.")
                 font.pixelSize: Cfg.fontPx - 1
                 color: Theme.labelSecondary
             }
@@ -198,13 +202,14 @@ PinOptionsWindow : Window {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 14
             spacing: 10
+            // Cancel, then OK: the default one rightmost, as macOS has it.
             Button {
-                text: qsTr("OK")
-                onClicked: { opts.finish(true) }
+                text: dTr("Cancel")
+                onClicked: { opts.finish(false) }
             }
             Button {
-                text: qsTr("Cancel")
-                onClicked: { opts.finish(false) }
+                text: dTr("OK")
+                onClicked: { opts.finish(true) }
             }
         }
     }

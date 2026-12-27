@@ -101,8 +101,10 @@ Shell : Item {
         target: Host
         onSettingsAsked: {
             Host.darkTitles(Look.dark)
+            settingsWin.fitScreen()
             settingsWin.show()
             settingsWin.raise()
+            settingsWin.fitScreen()   // again on the screen it came up on
             settingsWin.requestActivate()
             SettingsUi.windowShown()   // where it was last left (src/settings_ui.cpp)
         }

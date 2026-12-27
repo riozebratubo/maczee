@@ -28,7 +28,7 @@ SearchClearButton : Rectangle {
         id: clearArea
         anchors.fill: parent
         hoverEnabled: true
-        ToolTip.text: qsTr("Clear")
+        ToolTip.text: dTr("Clear")
         ToolTip.visible: !Cfg.hideTooltips && containsMouse
         ToolTip.delay: 500
         onClicked: { clear.clicked() }

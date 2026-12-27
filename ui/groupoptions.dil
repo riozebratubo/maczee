@@ -79,13 +79,13 @@ GroupOptionsWindow : Window {
 
             CheckBox {
                 id: iconsOnly
-                text: qsTr("Show icons only")
+                text: dTr("Show icons only")
                 font.pixelSize: Cfg.fontPx
             }
             Text {
                 width: fields.width
                 wrapMode: Text.WordWrap
-                text: qsTr("The group's apps as a grid of icons, without their names. Rest the mouse on one for its name.")
+                text: dTr("The group's apps as a grid of icons, without their names. Rest the mouse on one for its name.")
                 font.pixelSize: Cfg.fontPx - 1
                 color: Theme.labelSecondary
             }
@@ -96,7 +96,7 @@ GroupOptionsWindow : Window {
                 spacing: 12
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Columns:")
+                    text: dTr("Columns:")
                     font.pixelSize: Cfg.fontPx
                     color: iconsOnly.checked ? Theme.label : Theme.disabledText
                 }
@@ -119,17 +119,18 @@ GroupOptionsWindow : Window {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 14
             spacing: 10
+            // Cancel, then OK: the default one rightmost, as macOS has it.
             Button {
-                text: qsTr("OK")
-                onClicked: { opts.finish(true) }
-            }
-            Button {
-                text: qsTr("Cancel")
+                text: dTr("Cancel")
                 onClicked: { opts.finish(false) }
                 // With the keyboard on it, Enter is Cancel: passed on, it
                 // was the window's own Enter, which saves.
                 Keys.onReturnPressed: { opts.finish(false) }
                 Keys.onEnterPressed: { opts.finish(false) }
+            }
+            Button {
+                text: dTr("OK")
+                onClicked: { opts.finish(true) }
             }
         }
     }

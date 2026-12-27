@@ -36,11 +36,21 @@ SettingsWindow : Window {
     property bool shownNow: sw.visible
     onShownNowChanged: { if (!sw.shownNow) { SettingsUi.windowHidden() } }
 
-    title: qsTr("Maczee settings")   // src/settings_ui.cpp finds it by this, through tr()
+    title: dTr("Maczee settings")   // src/settings_ui.cpp finds it by this, through tr()
     width: 880
     height: 640
-    minimumWidth: 640
-    minimumHeight: 420
+    // Within its screen (dp, as these are): at a large "Size" the window and
+    // even its smallest size were bigger than a laptop's screen -- the very
+    // window the size is turned down in, its controls past the right edge.
+    readonly property real roomW: Screen.width > 0 ? Screen.width - 40 : 100000
+    readonly property real roomH: Screen.height > 0 ? Screen.height - 100 : 100000   // the menu bar, the bar
+    minimumWidth: Math.max(320, Math.min(640, sw.roomW))
+    minimumHeight: Math.max(240, Math.min(420, sw.roomH))
+    // As it is shown (shell.dil): no larger than the room there is.
+    function fitScreen() {
+        if (sw.width > sw.roomW) { sw.width = Math.max(sw.minimumWidth, sw.roomW) }
+        if (sw.height > sw.roomH) { sw.height = Math.max(sw.minimumHeight, sw.roomH) }
+    }
     color: Theme.pageColor
 
     // The rows' columns: the label and hint at the left, the control's box at the right.
@@ -68,7 +78,7 @@ SettingsWindow : Window {
             x: 10
             y: 12
             width: side.width - 20
-            placeholderText: qsTr("Find a setting")
+            placeholderText: dTr("Find a setting")
             rightPadding: 32   // room for the clear button
             onTextChanged: { SettingsUi.search(find.text) }
             // Escape on a search clears it, as the apps menu's does.
@@ -109,7 +119,8 @@ SettingsWindow : Window {
                     model: sw.cats
                     delegate: Rectangle {
                         width: parent.width
-                        height: 34
+                        // As tall as its text at the size set (34 at the default).
+                        height: Math.max(34, Math.ceil((Cfg.fontPx + 1) * 1.35) + 10)
                         radius: 4
                         color: sw.category == modelData && find.text == "" ? Theme.rowPressed
                              : catArea.containsMouse ? Theme.rowHover : "transparent"
@@ -126,6 +137,8 @@ SettingsWindow : Window {
                         Text {
                             x: 14
                             anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 20
+                            elide: Text.ElideRight
                             text: SettingsUi.trText(modelData)   // modelData stays the key sw.category compares
                             font.pixelSize: Cfg.fontPx + 1
                             color: Theme.label
@@ -145,14 +158,14 @@ SettingsWindow : Window {
 
     Dialog {
         id: resetAsk
-        title: qsTr("Reset every setting?")
+        title: dTr("Reset every setting?")
         modal: true
         standardButtons: Dialog.Yes | Dialog.No
         anchors.centerIn: parent
         Text {
             width: 340
             wrapMode: Text.WordWrap
-            text: qsTr("Every setting goes back to Maczee's default. Pinned apps stay.")
+            text: dTr("Every setting goes back to Maczee's default. Pinned apps stay.")
             color: Theme.label
         }
         onAccepted: { SettingsUi.resetAll() }
@@ -160,14 +173,14 @@ SettingsWindow : Window {
 
     Dialog {
         id: importAsk
-        title: qsTr("Import a backup?")
+        title: dTr("Import a backup?")
         modal: true
         standardButtons: Dialog.Yes | Dialog.No
         anchors.centerIn: parent
         Text {
             width: 340
             wrapMode: Text.WordWrap
-            text: qsTr("Your settings, pinned apps and their options, the task buttons' order and the apps launch history are replaced by the file's. Export first to keep them.")
+            text: dTr("Your settings, pinned apps and their options, the task buttons' order and the apps launch history are replaced by the file's. Export first to keep them.")
             color: Theme.label
         }
         onAccepted: { SettingsUi.importSettings() }
@@ -185,7 +198,7 @@ SettingsWindow : Window {
             x: 18
             y: 14
             // Translated as the categories' list shows it (sw.category stays its key).
-            text: find.text != "" ? qsTr("Found") : SettingsUi.trText(sw.category)
+            text: find.text != "" ? dTr("Found") : SettingsUi.trText(sw.category)
             font.pixelSize: Cfg.fontPx + 9
             font.weight: Font.DemiBold
             color: Theme.label
@@ -228,7 +241,7 @@ SettingsWindow : Window {
                 // (Filo's settings window resyncs it the same way).
                 onModelTextChanged: {
                     if !field.activeFocus && field.text != model.text { field.text = model.text }
-                    pal.selectedColor = Qt.color(srow.colourText)
+                    pal.selectedColor = Dil.color(srow.colourText)
                 }
 
                 Rectangle {
@@ -279,10 +292,17 @@ SettingsWindow : Window {
                         id: resetArea
                         anchors.fill: parent
                         hoverEnabled: true
-                        ToolTip.text: qsTr("Reset to default")
+                        ToolTip.text: dTr("Reset to default")
                         ToolTip.visible: !Cfg.hideTooltips && containsMouse
                         ToolTip.delay: 500
-                        onClicked: { SettingsUi.reset(model.key) }
+                        // The keyboard off the row's field first: a field being
+                        // typed in kept its old text over the reset (it is not
+                        // written to while it has the keyboard), and wrote it
+                        // back as it lost the keyboard later -- the reset undone.
+                        onClicked: {
+                            srow.forceActiveFocus()
+                            SettingsUi.reset(model.key)
+                        }
                     }
                 }
 
@@ -313,11 +333,11 @@ SettingsWindow : Window {
                         // "Default" at a themeAtMin row's lowest value (the theme's own),
                         // and typed back as that value.
                         textFromValue: function(value, locale) {
-                            return model.themeAtMin && value == model.min ? qsTr("Default")
+                            return model.themeAtMin && value == model.min ? dTr("Default")
                                  : model.tenths ? SettingsUi.tenthsText(value) : "{value}"
                         }
                         valueFromText: function(text, locale) {
-                            return model.themeAtMin && text == qsTr("Default") ? model.min
+                            return model.themeAtMin && text == dTr("Default") ? model.min
                                  : model.tenths ? SettingsUi.parseTenths(text) : spin.dil_parse(text)
                         }
                         dil_validatorBottom: model.tenths ? model.min / 10 : model.min
@@ -352,7 +372,7 @@ SettingsWindow : Window {
                         preset: "good"
                         allowCustom: true
                         hasSelection: true
-                        selectedColor: Qt.color(srow.colourText)
+                        selectedColor: Dil.color(srow.colourText)
                         onEdited: { if model.kind == SettingKind.ColourEntry { SettingsUi.setColor(model.key, pal.selectedColor) } }
                     }
                 }
@@ -387,30 +407,30 @@ SettingsWindow : Window {
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: qsTr("macOS asks you before an app may see or move other apps' windows. These are the permissions Maczee uses; each is given in System Settings > Privacy & Security, and this page follows as you change them.")
+                    text: dTr("macOS asks you before an app may see or move other apps' windows. These are the permissions Maczee uses; each is given in System Settings > Privacy & Security, and this page follows as you change them.")
                     font.pixelSize: Cfg.fontPx
                     color: Theme.labelSecondary
                 }
 
                 PermissionCard {
                     width: parent.width
-                    title: qsTr("Accessibility")
+                    title: dTr("Accessibility")
                     status: Host.windowAccess ? 1 : 0
-                    what: qsTr("Needed for a button per window, with its title, and for the window menu's actions: bringing a window forward, minimizing, closing and moving it. \"Keep windows off the bar\" needs it too. Without it the bar shows a button per window on screen, titled by its app.")
-                    steps: qsTr("Click Allow: macOS lists Maczee in Privacy & Security > Accessibility. Turn on the switch next to Maczee there (your password or Touch ID may be asked). If Maczee is listed but on and this still says Not allowed, remove it with the minus button and click Allow again.")
-                    askText: qsTr("Allow...")
+                    what: dTr("Needed for a button per window, with its title, and for the window menu's actions: bringing a window forward, minimizing, closing and moving it. \"Keep windows off the bar\" needs it too. Without it the bar shows a button per window on screen, titled by its app.")
+                    steps: dTr("Click Allow: macOS lists Maczee in Privacy & Security > Accessibility. Turn on the switch next to Maczee there (your password or Touch ID may be asked). If Maczee is listed and on but this still says Not allowed, remove it with the minus button and click Allow again.")
+                    askText: dTr("Allow...")
                     onAsked: { SettingsUi.askPermission("accessibility") }
                     onPaneAsked: { SettingsUi.openPermissionPane("accessibility") }
                 }
 
                 PermissionCard {
                     width: parent.width
-                    title: qsTr("Screen Recording")
+                    title: dTr("Screen Recording")
                     status: SettingsUi.screenAllowed ? 1 : 0
-                    what: qsTr("Needed for the window previews shown over task buttons (macOS 14 or later). Maczee captures only the window you point at, as the preview opens; nothing is saved or sent anywhere.")
-                    steps: qsTr("Click Allow: macOS lists Maczee in Privacy & Security > Screen & System Audio Recording. Turn on the switch next to Maczee there. When macOS offers to quit and reopen Maczee, accept, or use Restart Maczee here.")
-                    askText: qsTr("Allow...")
-                    extraText: SettingsUi.screenAllowed ? "" : qsTr("Restart Maczee")
+                    what: dTr("Needed for the window previews shown over task buttons (macOS 14 or later). Maczee captures only the window you point at, as the preview opens; nothing is saved or sent anywhere.")
+                    steps: dTr("Click Allow: macOS lists Maczee in Privacy & Security > Screen & System Audio Recording. Turn on the switch next to Maczee there. When macOS offers to quit and reopen Maczee, accept, or use Restart Maczee here.")
+                    askText: dTr("Allow...")
+                    extraText: SettingsUi.screenAllowed ? "" : dTr("Restart Maczee")
                     onAsked: { SettingsUi.askPermission("screen") }
                     onPaneAsked: { SettingsUi.openPermissionPane("screen") }
                     onExtraAsked: { Host.restart() }
@@ -418,16 +438,16 @@ SettingsWindow : Window {
 
                 PermissionCard {
                     width: parent.width
-                    title: qsTr("Open at login")
+                    title: dTr("Open at login")
                     status: SettingsUi.loginItem == 0 ? 3 : SettingsUi.loginItem == 1 ? 1
                           : SettingsUi.loginItem == 2 ? 2 : 0
-                    what: qsTr("Lets Maczee start as you log in (the \"Open at login\" setting, on the macOS page). macOS lists it in General > Login Items & Extensions, where it can be turned off.")
+                    what: dTr("Lets Maczee start as you log in (the \"Open at login\" setting, on the macOS page). macOS lists it in General > Login Items & Extensions, where it can be turned off.")
                     steps: SettingsUi.loginItem == 0
-                         ? qsTr("Off now. Turn it on to have Maczee start at login.")
+                         ? dTr("Off now. Turn it on to have Maczee start at login.")
                          : SettingsUi.loginItem == 2
-                         ? qsTr("macOS is waiting for you: in General > Login Items & Extensions, turn on Maczee under \"Allow in the Background\" or \"Open at Login\".")
-                         : qsTr("macOS did not take Maczee as a login item. Click Try again; if it stays so, move Maczee to the Applications folder and open it from there.")
-                    askText: SettingsUi.loginItem == 0 ? qsTr("Turn on") : SettingsUi.loginItem == 3 ? qsTr("Try again") : ""
+                         ? dTr("macOS is waiting for you: in General > Login Items & Extensions, turn on Maczee under \"Allow in the Background\" or \"Open at Login\".")
+                         : dTr("macOS did not take Maczee as a login item. Click Try again; if it stays so, move Maczee to the Applications folder and open it from there.")
+                    askText: SettingsUi.loginItem == 0 ? dTr("Turn on") : SettingsUi.loginItem == 3 ? dTr("Try again") : ""
                     onAsked: { SettingsUi.askPermission("login") }
                     onPaneAsked: { SettingsUi.openPermissionPane("login") }
                 }
@@ -445,18 +465,18 @@ SettingsWindow : Window {
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Export writes Maczee's whole setup to a file: every setting; the pinned apps and groups of the bars and the apps menu, with their options; the task buttons' order; how often each app was started. Paths in your home folder are written so another user or Mac finds them in its own. Import reads one back and replaces all of it; settings the file leaves out go back to their default.")
+                text: dTr("Export writes Maczee's whole setup to a file: every setting; the pinned apps and groups of the bars and the apps menu, with their options; the task buttons' order; how often each app was started. Paths in your home folder are written so another user or Mac finds them in its own. Import reads one back and replaces all of it; settings the file leaves out go back to their default.")
                 font.pixelSize: Cfg.fontPx
                 color: Theme.labelSecondary
             }
             Row {
                 spacing: 10
                 Button {
-                    text: qsTr("Export...")
+                    text: dTr("Export...")
                     onClicked: { SettingsUi.exportSettings() }
                 }
                 Button {
-                    text: qsTr("Import...")
+                    text: dTr("Import...")
                     onClicked: { importAsk.open() }
                 }
             }
@@ -481,12 +501,12 @@ SettingsWindow : Window {
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Every setting, on every page, goes back to what Maczee starts with: the bar, its buttons, the clock, the apps menu, the look and the Dock. Your pinned apps and the apps menu's pins stay as they are.")
+                text: dTr("Every setting, on every page, goes back to what Maczee starts with: the bar, its buttons, the clock, the apps menu, the look and the Dock. Your pinned apps and the apps menu's pins stay as they are.")
                 font.pixelSize: Cfg.fontPx
                 color: Theme.labelSecondary
             }
             Button {
-                text: qsTr("Reset every setting...")
+                text: dTr("Reset every setting...")
                 onClicked: { resetAsk.open() }
             }
         }
@@ -518,28 +538,28 @@ SettingsWindow : Window {
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: qsTr("A taskbar for macOS, winzee's for the Mac, written in C++ with its own UI framework: the bars, the apps menu and this window are its own; the Dock is kept out of sight while it runs.")
+                    text: dTr("A taskbar for macOS, Winzee's for the Mac, written in C++ with its own UI framework: the bars, the apps menu and this window are its own; the Dock is kept out of sight while it runs.")
                     font.pixelSize: Cfg.fontPx
                     color: Theme.labelSecondary
                 }
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: qsTr("Settings, pins and the apps list are kept in ~/Library/Application Support/Maczee/maczee.db.")
+                    text: dTr("Settings, pins and the apps list are kept in ~/Library/Application Support/Maczee/maczee.db.")
                     font.pixelSize: Cfg.fontPx
                     color: Theme.labelSecondary
                 }
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: qsTr("Maczee is free and open source, under the MIT License. Copyright © 2026 riozebratubo. Provided \"as is\", without warranty of any kind.")
+                    text: dTr("Maczee is free and open source, under the MIT License. Copyright © 2026 riozebratubo. Provided \"as is\", without warranty of any kind.")
                     font.pixelSize: Cfg.fontPx
                     color: Theme.labelSecondary
                 }
 
                 Item { width: 1; height: 10 }
                 Text {
-                    text: qsTr("Licences")
+                    text: dTr("Licences")
                     font.pixelSize: Cfg.fontPx + 2
                     font.weight: Font.DemiBold
                     color: Theme.label
@@ -547,7 +567,7 @@ SettingsWindow : Window {
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: qsTr("Maczee's own, and those of the code built into it.")
+                    text: dTr("Maczee's own, and those of the code built into it.")
                     font.pixelSize: Cfg.fontPx
                     color: Theme.labelSecondary
                 }

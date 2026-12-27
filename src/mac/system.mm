@@ -545,12 +545,81 @@ void set_dock_autohide_now(bool on)
 }
 
 // ---- Login item
+//
+// macOS 13 and later: SMAppService, the app itself a login item (System
+// Settings > General > Login Items). macOS 12 has no such service: a launch
+// agent of the user's that opens the app at login -- there, every call here
+// answered "no" and did nothing, and Maczee never started at login on a
+// macOS it says it runs on.
+
+namespace {
+
+NSString* const kLoginAgent = @"br.com.maczee.login";
+
+NSString* login_agent_path()
+{
+    return [NSHomeDirectory()
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"Library/LaunchAgents/%@.plist", kLoginAgent]];
+}
+
+// The agent as it stands: the app it opens ("" none, or not ours to read).
+NSString* login_agent_app()
+{
+    NSDictionary* d = [NSDictionary dictionaryWithContentsOfFile:login_agent_path()];
+    NSArray* args = [d[@"ProgramArguments"] isKindOfClass:NSArray.class] ? d[@"ProgramArguments"] : nil;
+    id last = args.lastObject;
+    return d && [last isKindOfClass:NSString.class] ? last : nil;
+}
+
+bool write_login_agent()
+{
+    NSString* path = login_agent_path();
+    NSError*  e    = nil;
+    [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent
+                            withIntermediateDirectories:YES attributes:nil error:nil];
+    NSDictionary* d = @{
+        @"Label" : kLoginAgent,
+        @"ProgramArguments" : @[ @"/usr/bin/open", NSBundle.mainBundle.bundlePath ],
+        @"RunAtLoad" : @YES,
+        @"LimitLoadToSessionType" : @"Aqua",
+    };
+    if ([d writeToURL:[NSURL fileURLWithPath:path] error:&e])
+        return true;
+    dil::log_warning("maczee", "login item: %s", e.localizedDescription.UTF8String);
+    return false;
+}
+
+bool remove_login_agent()
+{
+    NSString* path = login_agent_path();
+    if (![NSFileManager.defaultManager fileExistsAtPath:path])
+        return true;
+    NSError* e = nil;
+    if ([NSFileManager.defaultManager removeItemAtPath:path error:&e])
+        return true;
+    dil::log_warning("maczee", "login item: %s", e.localizedDescription.UTF8String);
+    return false;
+}
+
+// macOS 12's: there, and opening this copy of the app (moved since, it is
+// written again for where the app is now).
+bool login_agent_enabled()
+{
+    NSString* app = login_agent_app();
+    if (!app)
+        return false;
+    if (![app isEqualToString:NSBundle.mainBundle.bundlePath])
+        return write_login_agent();
+    return true;
+}
+
+} // namespace
 
 bool login_item_enabled()
 {
     if (@available(macOS 13.0, *))
         return SMAppService.mainAppService.status == SMAppServiceStatusEnabled;
-    return false;
+    return login_agent_enabled();
 }
 
 int login_item_status()
@@ -565,13 +634,16 @@ int login_item_status()
         default:                                 return 3;
         }
     }
-    return 3;
+    return login_agent_enabled() ? 1 : 0;
 }
 
 bool set_login_item(bool on)
 {
     if (@available(macOS 13.0, *))
     {
+        // An agent left by this app on macOS 12, before the Mac was updated:
+        // taken away, or Maczee was opened twice at login.
+        remove_login_agent();
         NSError* e = nil;
         const bool ok = on ? [SMAppService.mainAppService registerAndReturnError:&e]
                            : [SMAppService.mainAppService unregisterAndReturnError:&e];
@@ -579,7 +651,7 @@ bool set_login_item(bool on)
             dil::log_warning("maczee", "login item: %s", e.localizedDescription.UTF8String);
         return ok;
     }
-    return false;
+    return on ? write_login_agent() : remove_login_agent();
 }
 
 // ---- Permissions
@@ -1026,6 +1098,16 @@ void watch_for_crash(const std::string& marker)
         // process writes to, closed by the kernel as it ends, however.
         "while read -r _; do :; done\n"
         "m=\"$1\"; app=\"$2\"; started=\"$3\"\n"
+        // Ended for a logout, the Dock kept hidden (app.cpp wind_down): the
+        // session ending, this shell ends with it. Still here, the logout
+        // was cancelled -- Maczee opened again, tried for ten minutes (macOS
+        // opens no app while a logout waits on another app's question).
+        "if [ -f \"$m.logout\" ]; then\n"
+        "  rm -f \"$m.logout\"\n"
+        "  i=0\n"
+        "  while [ $i -lt 30 ]; do sleep 20; open \"$app\" && exit 0; i=$((i+1)); done\n"
+        "  exit 0\n"
+        "fi\n"
         "[ -f \"$m\" ] || exit 0\n"
         "dock() {\n"
         "  IFS='|' read -r a d o < \"$m\"\n"

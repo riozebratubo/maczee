@@ -947,12 +947,17 @@ void displays_changed()
     refresh_all();
 }
 
-// A pin's click opens a new one, as Windows' taskbar does (the user's
-// choice, 2026-12-03): the app started, or -- running -- another window of
-// it (launch's new_instance).
+// A pin's click starts the app or -- running -- brings it forward, as the
+// Dock's icon does; with Shift held (shiftClickNewInstance, as a task
+// button's), another window of it (launch's new_instance). Every click made
+// a new one before, as Windows' taskbar does (2026-12-03) -- but that is the
+// app's own Cmd+N: "New Message" in Mail, a new playlist in Music, and a
+// second copy of an app whose Cmd+N is off, each time an app running with no
+// window on this Space was clicked (2026-12-27 review).
 void launch_pin(const std::string& path, const std::string& screen)
 {
-    launch(path, screen, store::pin_open_in(path), store::pin_place(path), true);
+    const bool another = ui::Cfg::shiftClickNewInstance() && mac::shift_held();
+    launch(path, screen, store::pin_open_in(path), store::pin_place(path), another);
 }
 
 void launch(const std::string& path, const std::string& screen, const std::string& open_in,
@@ -1300,7 +1305,7 @@ void ask_pin_program(const std::string& screen)
     // macOS' Open panel, in /Applications; any file may be picked (a
     // document, a script), and several at once, each pinned in turn.
     picker([screen] {
-        const auto chosen = mac::pick_files(tr("Pin to the taskbar"), false, true, "/Applications");
+        const auto chosen = mac::pick_files(tr("Pin to the bar"), false, true, "/Applications");
         for (const auto& path : chosen)
             if (!path.empty() && !pin_path_at(screen, path, -1))
                 dil::log_info("maczee", "pins: %s is pinned already", path.c_str());

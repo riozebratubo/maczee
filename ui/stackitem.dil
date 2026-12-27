@@ -60,8 +60,8 @@ StackItem : Item {
         // As a task button's: the window in front wins over hover (a shade
         // off the accent while hovered); one being dragged shows the hover.
         color: item.moved ? Look.buttonHover
-             : item.active ? (area.containsMouse ? (Look.dark ? Qt.lighter(Look.buttonActive, 1.15)
-                                                              : Qt.darker(Look.buttonActive, 1.1))
+             : item.active ? (area.containsMouse ? (Look.dark ? Dil.lighter(Look.buttonActive, 1.15)
+                                                              : Dil.darker(Look.buttonActive, 1.1))
                                                  : Look.buttonActive)
              : area.containsMouse ? Look.buttonHover
              : item.flashing ? Look.attention
@@ -79,9 +79,12 @@ StackItem : Item {
             live: item.visible
         }
 
+        // Too narrow for a title (a vertical bar, a crowded one: the entry
+        // is as wide as its button): the icon alone, centred, as the bar's
+        // buttons -- not an icon off its centre and two letters of a title.
         Image {
             id: img
-            x: 6
+            x: item.width < item.iconPx + 40 ? (face.width - width) / 2 : 6
             anchors.verticalCenter: parent.verticalCenter
             width: item.iconPx
             height: item.iconPx
@@ -92,6 +95,7 @@ StackItem : Item {
         }
         Text {
             id: titleText
+            visible: item.width >= item.iconPx + 40
             anchors.left: img.right
             anchors.leftMargin: 6
             anchors.right: parent.right
@@ -127,7 +131,7 @@ StackItem : Item {
         id: area
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        acceptedButtons: Dil.LeftButton | Dil.MiddleButton | Dil.RightButton
         // The column is a Menu, its content in a scroll view: an up/down drag
         // was taken for a scroll and the press cancelled, never released, so
         // no drag inside the column ever dropped (traced 2026-11-25).
@@ -150,7 +154,7 @@ StackItem : Item {
             item.dropDone = false
             item.pressAt = mouse.y
             item.pressX = mouse.x
-            item.leftPress = mouse.button == Qt.LeftButton
+            item.leftPress = mouse.button == Dil.LeftButton
         }
         // Taken anyway: the face goes back, nothing moved. The column told
         // only of a drag there was (as a task button tells).
@@ -178,11 +182,11 @@ StackItem : Item {
         }
         onClicked: (mouse) => {
             if (item.moved || item.dropDone) { return }
-            if (mouse.button == Qt.RightButton) {
+            if (mouse.button == Dil.RightButton) {
                 item.menuAsked()   // the column closes as the menu opens
                 return
             }
-            if (mouse.button == Qt.MiddleButton) {
+            if (mouse.button == Dil.MiddleButton) {
                 if (Cfg.middleClickClose) { Tasks.close(item.key) }
             } else if (Cfg.shiftClickNewInstance && Tasks.shiftHeld()) {
                 // As a task button's: another instance of its app.

@@ -58,7 +58,12 @@ void rotate_if_full()
         return;
     if (g_file)
         fclose(g_file);
-    rename(g_path.c_str(), (g_path + ".1").c_str());
+    // Not moved (the one before cannot be replaced): emptied instead -- left
+    // as it was, it was opened again past its size, and every line after
+    // closed, failed to move and reopened it while it grew without end.
+    if (rename(g_path.c_str(), (g_path + ".1").c_str()) != 0)
+        if (FILE* f = fopen(g_path.c_str(), "wb"))
+            fclose(f);
     g_file     = nullptr;
     g_size     = 0;
     g_retry_at = 0;

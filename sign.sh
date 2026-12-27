@@ -13,7 +13,13 @@
 # ~/Library/Keychains/maczee-dev.keychain-db (password "maczee": it holds a
 # self-signed certificate that signs nothing but local builds). It is on the
 # keychain search list only while codesign runs; the login keychain is never
-# touched. Not for distribution: that is Developer ID (build.sh's DIL --sign).
+# touched. Not for distribution: that is Developer ID (build.sh --sign ID,
+# which skips this script).
+#
+# Keep a copy of that keychain if builds signed with it are given to anyone:
+# their Accessibility permission is tied to its certificate, and a build
+# signed by another (a new Mac, the keychain lost) loses it on every Mac that
+# had granted it.
 set -euo pipefail
 app="$1"
 kc="$HOME/Library/Keychains/maczee-dev.keychain-db"
@@ -23,7 +29,10 @@ name="Maczee Local Signing"
 if [ ! -f "$kc" ]; then
     echo "sign.sh: making the local signing identity ($kc)"
     tmp="$(mktemp -d)"
-    trap 'rm -rf "$tmp"' EXIT
+    # A step that fails takes the half-made keychain with it: left behind (the
+    # file there, no identity in it), every later run skipped this block and
+    # failed at codesign until it was deleted by hand.
+    trap 'rm -rf "$tmp"; security delete-keychain "$kc" 2>/dev/null || rm -f "$kc"' EXIT
     cat > "$tmp/cfg" <<CFG
 [req]
 distinguished_name=dn
@@ -36,9 +45,12 @@ basicConstraints=critical,CA:false
 keyUsage=critical,digitalSignature
 extendedKeyUsage=critical,codeSigning
 CFG
-    openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tmp/key.pem" -out "$tmp/cert.pem" -days 7300 \
-        -config "$tmp/cfg" 2>/dev/null
-    openssl pkcs12 -export -inkey "$tmp/key.pem" -in "$tmp/cert.pem" -out "$tmp/id.p12" -passout pass:mz
+    # macOS' own openssl (LibreSSL), by its path: another one first on PATH
+    # (OpenSSL 3 from Homebrew, conda, MacPorts) writes a PKCS#12 that
+    # `security import` refuses. Its errors shown: they were sent to /dev/null.
+    /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tmp/key.pem" -out "$tmp/cert.pem" -days 7300 \
+        -config "$tmp/cfg"
+    /usr/bin/openssl pkcs12 -export -inkey "$tmp/key.pem" -in "$tmp/cert.pem" -out "$tmp/id.p12" -passout pass:mz
     security create-keychain -p "$pass" "$kc"
     security set-keychain-settings "$kc"   # no auto-lock
     security unlock-keychain -p "$pass" "$kc"

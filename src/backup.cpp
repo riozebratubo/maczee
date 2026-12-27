@@ -26,6 +26,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <cwctype>   // towlower (local_app_key)
 #include <functional>
 #include <map>
@@ -35,6 +36,9 @@ namespace mz {
 namespace backup {
 
 namespace {
+
+// The longest text setting an import takes (a format, a hotkey: a few dozen bytes).
+constexpr size_t kMaxTextSetting = 1024;
 
 // ---- a small JSON reader and writer: what the file holds, nothing more
 
@@ -657,8 +661,8 @@ std::map<std::string, std::string> monitor_map(const Json& root)
 std::string export_to(const std::wstring& path)
 {
     // Format 2 (winzee's): paths in the user's home written portably
-    // (portable()), the screens' places, the launch history. A winzee
-    // backup's Windows-only parts are skipped on import.
+    // (portable()), the screens' places, the launch history. (A winzee
+    // backup is not read at all: import wants the "maczee" key.)
     if (!store::is_open())
         return tr("Maczee's own data (maczee.db) could not be read");
     const unsigned failures = store::read_failures();
@@ -769,7 +773,9 @@ std::string export_to(const std::wstring& path)
     // A list that could not be read was written as an empty one: the backup
     // passed for good, over the one before, and its import emptied the user's
     // pins.
-    if (store::read_failures() != failures)
+    // The settings likewise (settings::load): read as the defaults, they
+    // were exported as what the user had set.
+    if (store::read_failures() != failures || settings::read_failed())
         return tr("Maczee's own data (maczee.db) could not be read");
 
     // Written beside it and renamed over it once whole: a failed write
@@ -920,7 +926,10 @@ std::string import_from(const std::wstring& path)
                 store::Launch l;
                 l.path  = here(path);
                 l.count = whole(v.a[0].n, 0, INT64_MAX);
-                l.last  = whole(v.a[1].n, 0, INT64_MAX);
+                // No later than now: a time ahead (a file edited by hand, or
+                // one in milliseconds) never aged and was never dropped, and
+                // its app led the menu for good.
+                l.last  = whole(v.a[1].n, 0, (int64_t)time(nullptr));
                 // Its score (as of `last`); a backup from before it had
                 // none: the count, as the database's own migration took.
                 l.score = v.a.size() >= 3 && v.a[2].type == Json::Num && v.a[2].n >= 0 && v.a[2].n < 1e9
@@ -995,7 +1004,9 @@ std::string import_from(const std::wstring& path)
                     ++skipped;
                 break;
             case settings::Text:
-                if (v.type == Json::Str)
+                // No text setting is longer than a format or a hotkey: one
+                // of any length the file held was taken whole.
+                if (v.type == Json::Str && v.s.size() <= kMaxTextSetting)
                     settings::set_text(k, v.s);
                 else
                     ++skipped;

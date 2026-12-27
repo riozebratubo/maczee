@@ -20,7 +20,7 @@ AppsMenuWindow : Window {
     property model<AppRow> rows bind "mz::apps::rows()"
 
     title: "maczee apps"
-    flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+    flags: Dil.Tool | Dil.FramelessWindowHint | Dil.WindowStaysOnTopHint
     color: Look.menuBg
 
     // The classic layouts (2, 3): Windows 7's two columns -- the apps at the
@@ -40,9 +40,9 @@ AppsMenuWindow : Window {
     property real searchH: Cfg.appMenuSearchEnabled ? Math.max(40, search.implicitHeight + Cfg.appMenuPadding.value) : 0
     // The classic right column's places: their names, the action each runs
     // (src/apps.cpp action()), and whether the settings show it.
-    readonly property list<string> placeNames: [qsTr("Documents"), qsTr("Pictures"), qsTr("Music"), qsTr("Downloads"),
-                                               qsTr("Recent items"), qsTr("Computer"), qsTr("Applications"),
-                                               qsTr("Settings"), qsTr("Search...")]
+    readonly property list<string> placeNames: [dTr("Documents"), dTr("Pictures"), dTr("Music"), dTr("Downloads"),
+                                               dTr("Recent items"), dTr("Computer"), dTr("Applications"),
+                                               dTr("Settings"), dTr("Search...")]
     readonly property list<AppsAction> placeActions: [AppsAction.Documents, AppsAction.Pictures, AppsAction.Music,
         AppsAction.Downloads, AppsAction.RecentItems, AppsAction.Computer, AppsAction.Applications,
         AppsAction.SystemSettings, AppsAction.Run]
@@ -74,10 +74,19 @@ AppsMenuWindow : Window {
     width: menu.sideW + (menu.isGrid ? menu.cellW * menu.gridCols : Cfg.appMenuWidth.value) + menu.panelW
     // The list's: appMenuMaxHeight at most, rounded down to whole rows -- at
     // the full height its last row was cut through (2026-11-29).
+    // No taller than its screen has room for (AppsMenu.roomH): at a large
+    // scale, or a height set past the screen's, its search box or its
+    // sidebar's buttons were off the screen -- the list and the grid scroll.
+    readonly property real maxH: AppsMenu.roomH > 0 ? Math.min(Cfg.appMenuMaxHeight.value, AppsMenu.roomH)
+                                                    : Cfg.appMenuMaxHeight.value
+    readonly property int  gridRows: Math.max(1, AppsMenu.roomH > 0
+        ? Math.min(Cfg.appMenuGridRows.value,
+                   Math.floor((AppsMenu.roomH - menu.searchH - 2 * Cfg.appMenuPadding.value) / menu.cellH))
+        : Cfg.appMenuGridRows.value)
     readonly property real listMenuH: menu.searchH + 2 * Cfg.appMenuPadding.value
-        + Cfg.appMenuEntryHeight.value * Math.max(1, Math.floor((Cfg.appMenuMaxHeight.value - menu.searchH - 2 * Cfg.appMenuPadding.value)
+        + Cfg.appMenuEntryHeight.value * Math.max(1, Math.floor((menu.maxH - menu.searchH - 2 * Cfg.appMenuPadding.value)
                                                           / Math.max(1, Cfg.appMenuEntryHeight.value)))
-    height: menu.isGrid ? menu.searchH + 2 * Cfg.appMenuPadding.value + menu.cellH * Math.max(1, Cfg.appMenuGridRows.value)
+    height: menu.isGrid ? menu.searchH + 2 * Cfg.appMenuPadding.value + menu.cellH * menu.gridRows
                         : menu.listMenuH
 
     // Its size for the layout in use. A Window's width and height bindings are
@@ -85,7 +94,7 @@ AppsMenuWindow : Window {
     // columns, then the list) kept the old size. Set here at each opening.
     function fitSize() {
         menu.width = menu.sideW + (menu.isGrid ? menu.cellW * menu.gridCols : Cfg.appMenuWidth.value) + menu.panelW
-        menu.height = menu.isGrid ? menu.searchH + 2 * Cfg.appMenuPadding.value + menu.cellH * Math.max(1, Cfg.appMenuGridRows.value)
+        menu.height = menu.isGrid ? menu.searchH + 2 * Cfg.appMenuPadding.value + menu.cellH * menu.gridRows
                                   : menu.listMenuH
     }
 
@@ -175,7 +184,7 @@ AppsMenuWindow : Window {
                     id: ownArea
                     anchors.fill: parent
                     hoverEnabled: true
-                    ToolTip.text: qsTr("Maczee settings")
+                    ToolTip.text: dTr("Maczee settings")
                     ToolTip.visible: !Cfg.hideTooltips && containsMouse
                     ToolTip.delay: 500
                     onClicked: {
@@ -198,7 +207,7 @@ AppsMenuWindow : Window {
                     id: explorerArea
                     anchors.fill: parent
                     hoverEnabled: true
-                    ToolTip.text: qsTr("Finder")
+                    ToolTip.text: dTr("Finder")
                     ToolTip.visible: !Cfg.hideTooltips && containsMouse
                     ToolTip.delay: 500
                     onClicked: { AppsMenu.action(AppsAction.Finder) }
@@ -215,7 +224,7 @@ AppsMenuWindow : Window {
                     id: settingsArea
                     anchors.fill: parent
                     hoverEnabled: true
-                    ToolTip.text: qsTr("System Settings")
+                    ToolTip.text: dTr("System Settings")
                     ToolTip.visible: !Cfg.hideTooltips && containsMouse
                     ToolTip.delay: 500
                     onClicked: { AppsMenu.action(AppsAction.SystemSettings) }
@@ -232,7 +241,7 @@ AppsMenuWindow : Window {
                     id: powerArea
                     anchors.fill: parent
                     hoverEnabled: true
-                    ToolTip.text: qsTr("Power")
+                    ToolTip.text: dTr("Power")
                     ToolTip.visible: !Cfg.hideTooltips && containsMouse && !powerMenu.opened
                     ToolTip.delay: 500
                     onClicked: { powerMenu.popup(menu.sideW, 0) }
@@ -257,7 +266,7 @@ AppsMenuWindow : Window {
             // less than appMenuWidth.
             width: menu.appsW - 2 * Cfg.appMenuPadding.value
             height: Math.max(0, menu.searchH - Cfg.appMenuPadding.value)
-            placeholderText: qsTr("Type to search")
+            placeholderText: dTr("Type to search")
             font.pixelSize: Cfg.appMenuFontPx
             rightPadding: 32   // room for the clear button
             onTextChanged: {
@@ -283,7 +292,10 @@ AppsMenuWindow : Window {
                         menu.sel = (top == AppRowKind.GridBack || top == AppRowKind.ClassicBack) && menu.rows.count > 1 ? 1 : 0
                         menu.showSel()
                     }
-                } else {
+                } else if (search.text != "") {
+                    // Only with a search typed: on an empty menu a stray
+                    // Enter (the hotkey, then a key pressed twice) started
+                    // whatever app came first.
                     let k = AppsMenu.firstKey()
                     if (k != "") { AppsMenu.activate(k) }
                 }
@@ -387,8 +399,9 @@ AppsMenuWindow : Window {
                     visible: !model.folder
                     x: Cfg.appMenuPadding.value + model.depth * 16
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 24
-                    height: 24
+                    // Within its row: at a "Row height" under 26 it ran over the rows beside it.
+                    width: Math.max(12, Math.min(24, Cfg.appMenuEntryHeight.value - 2))
+                    height: width
                     source: model.icon
                     sourceSize.width: Math.round(24 * Screen.devicePixelRatio)
                     sourceSize.height: Math.round(24 * Screen.devicePixelRatio)
@@ -425,7 +438,8 @@ AppsMenuWindow : Window {
                 Text {
                     x: rowIcon.x + 24 + 10
                     anchors.verticalCenter: parent.verticalCenter
-                    width: row.width - x - Cfg.appMenuPadding.value
+                    // A folder's name ends before its chevron: a long one ran under it.
+                    width: row.width - x - Cfg.appMenuPadding.value - (model.folder && !menu.listSwitch(model.kind) ? 18 : 0)
                     text: model.name
                     elide: Text.ElideRight
                     font.pixelSize: Cfg.appMenuFontPx
@@ -447,9 +461,9 @@ AppsMenuWindow : Window {
                     id: rowArea
                     anchors.fill: parent
                     hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    acceptedButtons: Dil.LeftButton | Dil.RightButton
                     onClicked: (mouse) => {
-                        if (mouse.button == Qt.RightButton) {
+                        if (mouse.button == Dil.RightButton) {
                             if (!model.folder) {
                                 row.menuKey = model.key
                                 row.barPinnedNow = AppsMenu.barPinned(row.menuKey)
@@ -471,18 +485,18 @@ AppsMenuWindow : Window {
                 Menu {
                     id: rowMenu
                     MenuItem {
-                        text: qsTr("Open")
+                        text: dTr("Open")
                         onTriggered: { AppsMenu.activate(row.menuKey) }
                     }
                     MenuItem {
-                        text: row.menuPinnedNow ? qsTr("Unpin from apps menu") : qsTr("Pin to apps menu")
+                        text: row.menuPinnedNow ? dTr("Unpin from apps menu") : dTr("Pin to apps menu")
                         onTriggered: {
                             if (row.menuPinnedNow) { AppsMenu.unpin(row.menuKey) } else { AppsMenu.pin(row.menuKey) }
                         }
                     }
                     MenuItem {
                         visible: AppsMenu.canPinToBar(row.menuKey)
-                        text: row.barPinnedNow ? qsTr("Unpin from taskbar") : qsTr("Pin to taskbar")
+                        text: row.barPinnedNow ? dTr("Unpin from the bar") : dTr("Pin to the bar")
                         onTriggered: {
                             if (row.barPinnedNow) { AppsMenu.unpinFromBar(row.menuKey) } else { AppsMenu.pinToBar(row.menuKey) }
                         }
@@ -523,7 +537,8 @@ AppsMenuWindow : Window {
                     delegate: Rectangle {
                         visible: menu.placeShown(index)
                         width: parent.width
-                        height: visible ? 34 : 0
+                        // As tall as its text at the size set (34 at the default).
+                        height: visible ? Math.max(34, Math.ceil(Cfg.appMenuFontPx * 1.35) + 12) : 0
                         radius: Theme.controlRadius
                         color: placeArea.containsMouse ? Look.menuHover : "transparent"
                         Text {
@@ -559,13 +574,13 @@ AppsMenuWindow : Window {
                 Rectangle {
                     visible: Cfg.appMenuClassicShowShutDown
                     width: shutText.width + 24
-                    height: 32
+                    height: Math.max(32, Math.ceil(Cfg.appMenuFontPx * 1.35) + 10)
                     radius: Theme.controlRadius
                     color: shutArea.containsMouse ? Look.menuHover : Look.menuBg
                     Text {
                         id: shutText
                         anchors.centerIn: parent
-                        text: qsTr("Shut down")
+                        text: dTr("Shut down")
                         font.pixelSize: Cfg.appMenuFontPx
                         color: Look.text
                     }
@@ -672,9 +687,9 @@ AppsMenuWindow : Window {
                     id: tileArea
                     anchors.fill: parent
                     hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    acceptedButtons: Dil.LeftButton | Dil.RightButton
                     onClicked: (mouse) => {
-                        if (mouse.button == Qt.RightButton) {
+                        if (mouse.button == Dil.RightButton) {
                             if (!model.folder) {
                                 tile.menuKey = model.key
                                 tile.barPinnedNow = AppsMenu.barPinned(tile.menuKey)
@@ -690,18 +705,18 @@ AppsMenuWindow : Window {
                 Menu {
                     id: tileMenu
                     MenuItem {
-                        text: qsTr("Open")
+                        text: dTr("Open")
                         onTriggered: { AppsMenu.activate(tile.menuKey) }
                     }
                     MenuItem {
-                        text: tile.menuPinnedNow ? qsTr("Unpin from apps menu") : qsTr("Pin to apps menu")
+                        text: tile.menuPinnedNow ? dTr("Unpin from apps menu") : dTr("Pin to apps menu")
                         onTriggered: {
                             if (tile.menuPinnedNow) { AppsMenu.unpin(tile.menuKey) } else { AppsMenu.pin(tile.menuKey) }
                         }
                     }
                     MenuItem {
                         visible: AppsMenu.canPinToBar(tile.menuKey)
-                        text: tile.barPinnedNow ? qsTr("Unpin from taskbar") : qsTr("Pin to taskbar")
+                        text: tile.barPinnedNow ? dTr("Unpin from the bar") : dTr("Pin to the bar")
                         onTriggered: {
                             if (tile.barPinnedNow) { AppsMenu.unpinFromBar(tile.menuKey) } else { AppsMenu.pinToBar(tile.menuKey) }
                         }

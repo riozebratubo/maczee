@@ -519,6 +519,13 @@ void save_unsaved()
         return;
     const std::vector<char> asked = g_unsaved;
     dil::sql::Transaction   t(store::db());
+    // Not begun (maczee.db busy): nothing written one by one outside it --
+    // all of it still owed, as when the commit fails below.
+    if (!t.ok())
+    {
+        dil::log_warning("maczee", "settings: saving: %s", store::db().error().c_str());
+        return;
+    }
     for (size_t k = 0; k < g_unsaved.size(); ++k)
         if (g_unsaved[k] && write_one(k))
             g_unsaved[k] = 0;
@@ -609,6 +616,12 @@ void set_number(const char* key, Kind want, int n)
 
 } // namespace
 
+namespace {
+bool g_read_failed = false;   // load()'s last read of maczee.db failed
+}
+
+bool read_failed() { return g_read_failed; }
+
 void load()
 {
     build();
@@ -616,6 +629,9 @@ void load()
     if (store::is_open())
     {
         auto all = qry::Settings::AllSettings().run(store::db());
+        // Said to the backup too (read_failed): the session then runs on
+        // the defaults, and an export wrote those as the user's settings.
+        g_read_failed = !all.success;
         if (!all.success)
             dil::log_warning("maczee", "settings: reading: %s", all.summary().c_str());
         for (const auto& [key, text] : all.values)
@@ -765,6 +781,14 @@ Batch::Batch()
         g_batch_problems = store::problems();
         if (store::is_open())
             g_batch_tx = std::make_unique<dil::sql::Transaction>(store::db());
+        // Not begun: the batch has failed already (commit reads the settings
+        // again), said here where it happened.
+        if (g_batch_tx && !g_batch_tx->ok())
+        {
+            g_batch_failed = true;
+            dil::log_warning("maczee", "settings: no transaction to set them together in: %s",
+                             store::db().error().c_str());
+        }
     }
 }
 

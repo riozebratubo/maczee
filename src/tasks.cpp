@@ -730,10 +730,13 @@ void save_app_order()
     // drive that may be away for now, nor a network share, which could keep
     // the frame thread waiting) and no longer there. The key is the path in
     // lower case: the startup disk's file system ignores case, so it is
-    // found as written.
+    // found as written. On one that tells case apart (asked of the disk,
+    // once) the lowered path names nothing, and every app not running lost
+    // its place at each drag: nothing is taken off the list there.
+    static const bool ignores_case = pathconf("/", _PC_CASE_SENSITIVE) == 0;
     saved.erase(std::remove_if(saved.begin(), saved.end(),
                                [&](const std::string& key) {
-                                   if (seen.count(key) || !pins::quick_path(key))
+                                   if (!ignores_case || seen.count(key) || !pins::quick_path(key))
                                        return false;
                                    return access(key.c_str(), F_OK) != 0;
                                }),
@@ -1014,7 +1017,10 @@ void refresh_stacks()
         if (!live.count(id) && model->rows().empty())
             continue;
         std::vector<ui::TaskRow> want;
-        const auto               members = members_of(id);
+        // The windows shown, the bar button's own (the first of them) left
+        // out: counted among all the members, one away on another Space was
+        // the one skipped, and the column repeated the button's window.
+        const auto               members = shown_members_of(id);
         for (size_t i = stack_buttons() ? 0 : 1; i < members.size(); ++i)
             if (const TrackedWindow* w = WindowTracker::instance().find(members[i]))
             {
@@ -1557,7 +1563,9 @@ std::string front_key_of(const std::string& key)
     auto last = g_stackLast.find(id);
     if (last == g_stackLast.end())
         return key;
-    const std::vector<HWND> members = members_of(id);
+    // Of the windows it shows: one away on another Space is no window the
+    // tracker knows, and the button named after another did nothing.
+    const std::vector<HWND> members = shown_members_of(id);
     return std::find(members.begin(), members.end(), last->second) != members.end() ? key_of(last->second) : key;
 }
 
@@ -1699,8 +1707,11 @@ void stack_onto(const std::string& from, const std::string& onto)
     }
     // What joins: a stack's whole run when its bar button was dragged (its
     // first window), else the window alone (one dragged out of a column).
+    // The bar button is the first of the windows shown: with the stack's
+    // first window away on another Space, it was taken for one of a column.
     const std::vector<HWND> b = block_of(f);
-    const std::vector<HWND> moving = (stack_of(f) && b.front() == f) ? b : std::vector<HWND>{ f };
+    const std::vector<HWND> shown_b = shown_members_of(stack_of(f));
+    const std::vector<HWND> moving = (stack_of(f) && !shown_b.empty() && shown_b.front() == f) ? b : std::vector<HWND>{ f };
     erase_from_order(moving);
     for (HWND h : moving)
         g_stackOf[h] = id;

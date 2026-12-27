@@ -106,12 +106,25 @@ std::string edge_name(ui::DockEdge e)
     }
 }
 
-// The crash watcher's marker written: meta "dock" as it is now.
+// The Dock's saved state as save_dock_once made it, kept here too: maczee.db
+// closed, or refusing the write, the note was kept nowhere -- the Dock was
+// hidden all the same, and Exit, Uninstall and the crash watcher had nothing
+// to put back.
+std::string g_dock_note;
+
+// The note of the Dock to put back: maczee.db's, else the one kept here.
+std::string dock_note()
+{
+    const std::string v = store::meta("dock");
+    return v.empty() ? g_dock_note : v;
+}
+
+// The crash watcher's marker written: the Dock's note as it is now.
 void sync_marker()
 {
     if (g_marker.empty() || g_ending)
         return;
-    const std::string v = store::meta("dock");
+    const std::string v = dock_note();
     if (FILE* f = fopen(g_marker.c_str(), "w"))
     {
         fwrite(v.data(), 1, v.size(), f);
@@ -132,18 +145,19 @@ locale_t c_numbers()
 
 void save_dock_once()
 {
-    if (!store::meta("dock").empty())
+    if (!dock_note().empty())
         return;
     const mac::DockState s = mac::dock_state();
     char delay[32];
     snprintf_l(delay, sizeof delay, c_numbers(), "%.6f", s.delay);
-    store::set_meta("dock", std::string(s.autohide ? "1" : "0") + "|" + delay + "|" + s.orientation);
+    g_dock_note = std::string(s.autohide ? "1" : "0") + "|" + delay + "|" + s.orientation;
+    store::set_meta("dock", g_dock_note);
     sync_marker();
 }
 
 bool saved_dock(mac::DockState& s)
 {
-    const std::string v = store::meta("dock");
+    const std::string v = dock_note();
     const size_t a = v.find('|'), b = a == std::string::npos ? a : v.find('|', a + 1);
     if (b == std::string::npos)
         return false;
@@ -163,6 +177,7 @@ void restore_dock()
         return;
     mac::dock_restore(s);
     store::set_meta("dock", "");
+    g_dock_note.clear();
     sync_marker();
     dil::log_info("maczee", "dock: put back as it was (auto-hide %s, %s)", s.autohide ? "on" : "off",
                   s.orientation.empty() ? "bottom, none set" : s.orientation.c_str());
@@ -333,7 +348,18 @@ bool wind_down(bool relaunch, bool keep_dock = false)
         if (relaunch)
             mac::relaunch();
         else
+        {
             dil::log_info("maczee", "dock: kept hidden (macOS is ending the session; maczee starts at login)");
+            // Should the session go on after all (another app's "Save
+            // changes?" cancelled the logout), the crash watcher opens
+            // maczee again: there was no bar, the Dock stayed hidden, and
+            // nothing was left to start anything from. Its sign to do so
+            // (mac::watch_for_crash's script); the session ending, the
+            // watcher ends with it.
+            if (!g_marker.empty())
+                if (FILE* f = fopen((g_marker + ".logout").c_str(), "w"))
+                    fclose(f);
+        }
     }
     else
         restore_dock();
@@ -359,6 +385,7 @@ void start()
     // or the Dock when it keeps crashing -- without either, nothing was
     // left on screen to start anything from.
     g_marker = paths::support() + "/running";
+    unlink((g_marker + ".logout").c_str());   // a logout's sign no watcher took (wind_down): not this run's
     mac::watch_for_crash(g_marker);
 
     // The app's own window is reserved for settings: not shown at start,

@@ -11,9 +11,10 @@
 //     "pinOpenIn":   { "<path>": "<folder>", ... },
 //     "pinPlace":    { "<path>": "max" | "left" | ..., ... },
 //     "pinName":     { "<path>": "<name>", ... },
-//     "trayOrder":   ["exeName|uID", ...],   // winzee's, kept so a backup
-//     "trayHidden":  [...],                  // travels between the two
-//     "trayRemoved": [...],
+//     "trayOrder":   ["exeName|uID", ...],   // winzee's lists: nothing on macOS
+//     "trayHidden":  [...],                  // reads them; written and read back
+//     "trayRemoved": [...],                  // as they are. (A winzee backup is
+//                                            // not taken: import wants "maczee".)
 //     "taskOrder":   ["<app key>", ...],
 //     "monitors":    { "<monitor id>": { "x": 0, "y": 0, "primary": true }, ... },
 //     "launches":    { "<path>": [count, last, score], ... } }

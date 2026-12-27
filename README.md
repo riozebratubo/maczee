@@ -69,7 +69,7 @@ Maczee isn't notarized by Apple, so macOS may refuse to open it the first time. 
 
 **Permissions:** macOS asks you before an app may see or move other apps' windows. Maczee's **Settings → Permissions** page shows what it uses and lets you allow each one:
 - **Accessibility** is needed for a button per window with its title, for bringing windows forward, minimizing and closing them, and for keeping windows off the bar. Without it, the bar shows one button per window titled by its app, and clicks only bring the app forward.
-- **Open at login** lets Maczee start when you log in. You can turn it off in Maczee's settings or in **System Settings → General → Login Items**.
+- **Open at login** lets Maczee start when you log in. You can turn it off in Maczee's settings or in **System Settings → General → Login Items**. (On macOS 12, which has no such list for apps, Maczee keeps a launch agent of its own for it, `~/Library/LaunchAgents/br.com.maczee.login.plist`; turn it off in Maczee's settings.)
 
 **Uninstall:** right-click an empty spot on the bar and choose **Uninstall Maczee...**. The Dock comes back as it was, Maczee is removed from your login items, and Maczee and its settings go to the Trash.
 

@@ -63,6 +63,18 @@ bool may_write(const std::string& list)
     return false;
 }
 
+// Whether a setter's transaction began. One that did not (maczee.db busy
+// past its wait, the disk refusing) left each statement after it to be kept
+// on its own: the list emptied and only part of it written back, or all of
+// it written and then said to have failed. Nothing is written without it.
+bool began(const dil::sql::Transaction& t)
+{
+    if (t.ok())
+        return true;
+    warn("not written: no transaction", g_db.error());
+    return false;
+}
+
 std::string pins_name(int list, const std::string& monitor)
 {
     return "pins " + std::to_string(list) + " '" + monitor + "'";
@@ -275,6 +287,8 @@ void set_pins(PinList list, const std::string& monitor, const std::vector<std::s
     g_pins.erase(std::make_pair((int)list, monitor));
     g_pin_monitors.erase((int)list);
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     bool ok = true;   // every statement went in: else nothing is kept
     ok = qry::Pins::ClearPins().set_list((int)list).set_monitor(monitor).run(g_db).success && ok;
     int pos = 0;
@@ -300,6 +314,7 @@ const std::map<std::string, std::string>& open_ins()
         auto r = qry::PinOptions::AllPinOpenIn().run(g_db);
         if (!r.success)
         {
+            ++g_read_failures;   // a backup made now would hold none (backup.cpp)
             warn("pin_open_in", r.summary());
             return none;
         }
@@ -327,6 +342,8 @@ void set_pin_open_in(const std::string& path, const std::string& dir)
         return;
     g_open_in.reset();
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     auto r = qry::PinOptions::SetPinOpenIn().set_path(path).set_open_in(dir).run(g_db);
     if (!r.success)
     {
@@ -353,6 +370,8 @@ void set_pin_open_ins(const std::map<std::string, std::string>& all)
         return;
     g_open_in.reset();
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     bool ok = true;   // every statement went in: else nothing is kept
     ok = qry::PinOptions::ClearPinOpenIns().run(g_db).success && ok;
     for (const auto& [path, dir] : all)
@@ -375,6 +394,7 @@ const std::map<std::string, std::string>& places()
         auto r = qry::PinOptions::AllPinPlace().run(g_db);
         if (!r.success)
         {
+            ++g_read_failures;   // a backup made now would hold none (backup.cpp)
             warn("pin_place", r.summary());
             return none;   // not kept: read again next time (open_ins)
         }
@@ -402,6 +422,8 @@ void set_pin_place(const std::string& path, const std::string& place)
         return;
     g_place.reset();
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     auto r = qry::PinOptions::SetPinPlace().set_path(path).set_place(place).run(g_db);
     if (!r.success)
     {
@@ -428,6 +450,8 @@ void set_pin_places(const std::map<std::string, std::string>& all)
         return;
     g_place.reset();
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     bool ok = true;   // every statement went in: else nothing is kept
     ok = qry::PinOptions::ClearPinPlaces().run(g_db).success && ok;
     for (const auto& [path, place] : all)
@@ -450,6 +474,7 @@ const std::map<std::string, std::string>& names()
         auto r = qry::PinOptions::AllPinName().run(g_db);
         if (!r.success)
         {
+            ++g_read_failures;   // a backup made now would hold none (backup.cpp)
             warn("pin_name", r.summary());
             return none;   // not kept: read again next time (open_ins)
         }
@@ -477,6 +502,8 @@ void set_pin_name(const std::string& path, const std::string& name)
         return;
     g_pin_names.reset();
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     auto r = qry::PinOptions::SetPinName().set_path(path).set_name(name).run(g_db);
     if (!r.success)
     {
@@ -503,6 +530,8 @@ void set_pin_names(const std::map<std::string, std::string>& all)
         return;
     g_pin_names.reset();
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     bool ok = true;   // every statement went in: else nothing is kept
     ok = qry::PinOptions::ClearPinNames().run(g_db).success && ok;
     for (const auto& [path, name] : all)
@@ -522,6 +551,8 @@ void note_launch(const std::string& path)
     // one read (two before) and the write, in one transaction -- one sync of
     // the file, and the score written is the one read.
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     const auto was = qry::Launches::LaunchOf().set_path(path).run(g_db);
     // A read that failed is no "never launched": its score written as 1
     // lost all the use before it.
@@ -590,6 +621,8 @@ void set_launches(const std::vector<Launch>& all)
     if (!is_open())
         return;
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     bool ok = true;   // every statement went in: else nothing is kept
     ok = qry::Launches::ClearLaunches().run(g_db).success && ok;
     for (const auto& l : all)
@@ -634,6 +667,8 @@ void set_tray_order(const std::vector<std::string>& keys)
         return;
     g_tray_order.reset();
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     bool ok = true;   // every statement went in: else nothing is kept
     ok = qry::TrayOrder::ClearTrayOrder().run(g_db).success && ok;
     int pos = 0;
@@ -654,6 +689,8 @@ void set_task_order(const std::vector<std::string>& keys)
         return;
     g_task_order.reset();
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     bool ok = true;   // every statement went in: else nothing is kept
     ok = qry::TaskOrder::ClearTaskOrder().run(g_db).success && ok;
     int pos = 0;
@@ -674,6 +711,8 @@ void set_tray_hidden(const std::vector<std::string>& keys)
         return;
     g_tray_hidden.reset();
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     bool ok = true;   // every statement went in: else nothing is kept
     ok = qry::TrayHidden::ClearTrayHidden().run(g_db).success && ok;
     for (const auto& k : keys)
@@ -693,6 +732,8 @@ void set_tray_removed(const std::vector<std::string>& keys)
         return;
     g_tray_removed.reset();
     dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
     bool ok = true;   // every statement went in: else nothing is kept
     ok = qry::TrayRemoved::ClearTrayRemoved().run(g_db).success && ok;
     for (const auto& k : keys)

@@ -40,7 +40,8 @@ TaskGhostButton : Item {
     property real fullW: ghost.vertical ? ghost.across : ghost.fullLen
     property real fullH: ghost.vertical ? ghost.fullLen : ghost.across
     property real iconPx: Math.max(16, Math.min(Cfg.appButtonIconSize.value, ghost.fullH - 2 * ghost.inset - 12))
-    property bool iconOnly: ghost.fullW < ghost.iconPx + 40
+    // As its button's (taskbutton.dil iconOnly).
+    property bool iconOnly: (ghost.vertical && !Cfg.showTitlesOnVertical) || ghost.fullW < ghost.iconPx + 40
 
     Rectangle {
         id: face

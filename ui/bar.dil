@@ -712,7 +712,7 @@ BarWindow : AppBarWindow {
                         id: pinArea
                         anchors.fill: parent
                         hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        acceptedButtons: Dil.LeftButton | Dil.RightButton
                         // Its name while the mouse rests on it (an app's as the apps
                         // menu lists it, a group's own): a pin showed only its icon.
                         ToolTip.text: model.name
@@ -727,7 +727,7 @@ BarWindow : AppBarWindow {
                         onPressed: (mouse) => {
                             pin.moved = false
                             pin.pressX = bar.vertical ? mouse.y : mouse.x   // along the bar
-                            pin.leftPress = mouse.button == Qt.LeftButton
+                            pin.leftPress = mouse.button == Dil.LeftButton
                         }
                         // Cancelled mid-drag (the bar's window lost the focus):
                         // nothing moved, and the pins it passed step back.
@@ -781,7 +781,7 @@ BarWindow : AppBarWindow {
                             // taken away across the bar): no click, as on any
                             // button -- it still started the app.
                             if (!pinArea.containsMouse) { return }
-                            if (mouse.button == Qt.RightButton) {
+                            if (mouse.button == Dil.RightButton) {
                                 pin.openPinMenu()
                             } else if (model.group) {
                                 pin.openGroupMenu()
@@ -956,8 +956,10 @@ BarWindow : AppBarWindow {
                 id: pinMoreArea
                 anchors.fill: parent
                 hoverEnabled: true
-                ToolTip.text: qsTr("More pinned apps")
+                ToolTip.text: dTr("More pinned apps")
+                // Not over its own menus (as the pins').
                 ToolTip.visible: !Cfg.pinTooltipsOff && containsMouse
+                                 && !pinMoreMenu.opened && !pinMoreGroup.opened && !pinMoreItem.opened
                 ToolTip.delay: 500
                 onClicked: { pinMoreMenu.openFromBar() }
             }
@@ -1000,7 +1002,7 @@ BarWindow : AppBarWindow {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            acceptedButtons: Qt.RightButton
+                            acceptedButtons: Dil.RightButton
                             onClicked: {
                                 if (!morePin.here) { return }
                                 let r = morePin.row
@@ -1125,8 +1127,8 @@ BarWindow : AppBarWindow {
             onEntered: (drag) => {
                 bar.fileDragOver = true
                 bar.fileFollow(bar.vertical ? drag.y : drag.x)
-                if ((drag.supportedActions & Qt.LinkAction) != 0) { drag.accept(Qt.LinkAction) }
-                else { drag.accept(Qt.CopyAction) }
+                if ((drag.supportedActions & Dil.LinkAction) != 0) { drag.accept(Dil.LinkAction) }
+                else { drag.accept(Dil.CopyAction) }
             }
             onPositionChanged: (drag) => {
                 bar.fileFollow(bar.vertical ? drag.y : drag.x)
@@ -1224,9 +1226,12 @@ BarWindow : AppBarWindow {
             color: Look.separatorColor
         }
         Rectangle {
-            visible: Cfg.showSeparators && Cfg.showClock
-            x: bar.vertical ? 6 : clockBox.x - 3
-            y: bar.vertical ? clockBox.y - 3 : 6
+            // Before the far end's group -- the input language when it is
+            // shown, else the clock: drawn by the clock alone, it stood inside
+            // the language's box, and there was none with the clock off.
+            visible: Cfg.showSeparators && (Cfg.showClock || langBox.visible)
+            x: bar.vertical ? 6 : (langBox.visible ? langBox.x : clockBox.x) - 3
+            y: bar.vertical ? (langBox.visible ? langBox.y : clockBox.y) - 3 : 6
             width: bar.vertical ? parent.width - 12 : 1
             height: bar.vertical ? 1 : parent.height - 12
             color: Look.separatorColor
@@ -1423,7 +1428,7 @@ BarWindow : AppBarWindow {
                         // is named after (Tasks.frontKey), "Break the stack" too.
                         MouseArea {
                             anchors.fill: parent
-                            acceptedButtons: Qt.RightButton
+                            acceptedButtons: Dil.RightButton
                             onClicked: {
                                 if (!moreItem.here) { return }
                                 let row = moreItem.row
@@ -1568,7 +1573,7 @@ BarWindow : AppBarWindow {
                 }
                 MenuSeparator {}
                 MenuItem {
-                    text: qsTr("Date and time settings")
+                    text: dTr("Date and time settings")
                     onTriggered: { Clock.openDateTimeSettings() }
                 }
             }
@@ -1583,7 +1588,8 @@ BarWindow : AppBarWindow {
             x: bar.vertical ? 0 : clockBox.x - width
             y: bar.vertical ? clockBox.y - height : 0
             width: bar.vertical ? parent.width : (visible ? langText.width + 12 : 0)
-            height: bar.vertical ? (visible ? 30 : 0) : parent.height
+            // (As tall as its text at the size set: 30 at the default.)
+            height: bar.vertical ? (visible ? Math.max(30, Math.ceil(Cfg.barFontPx * 1.35) + 10) : 0) : parent.height
             color: langArea.containsMouse ? Look.buttonHover : "transparent"
             radius: bar.cornerR
 
@@ -1599,8 +1605,8 @@ BarWindow : AppBarWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 // Named, as the bar's other buttons.
-                ToolTip.text: qsTr("Input language")
-                ToolTip.visible: !Cfg.barTooltipsOff && containsMouse
+                ToolTip.text: dTr("Input language")
+                ToolTip.visible: !Cfg.barTooltipsOff && containsMouse && !langMenu.opened
                 ToolTip.delay: 500
                 onClicked: (mouse) => {
                     bar.langList = Clock.languages()
@@ -1621,7 +1627,7 @@ BarWindow : AppBarWindow {
                 }
                 MenuSeparator {}
                 MenuItem {
-                    text: qsTr("Language settings")
+                    text: dTr("Language settings")
                     onTriggered: { Clock.languageSettings() }
                 }
             }
@@ -1633,7 +1639,7 @@ BarWindow : AppBarWindow {
         MouseArea {
             anchors.fill: parent
             z: -1
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            acceptedButtons: Dil.LeftButton | Dil.RightButton
             property real pressX: 0
             property real pressY: 0
             property bool moving: false
@@ -1641,7 +1647,7 @@ BarWindow : AppBarWindow {
                 // A press on the empty bar closes a Windows flyout in front,
                 // as on Windows' own taskbar (the bar never takes activation).
                 Clock.dismissWindowsFlyout()
-                moving = bar.floating && mouse.button == Qt.LeftButton
+                moving = bar.floating && mouse.button == Dil.LeftButton
                 pressX = mouse.x
                 pressY = mouse.y
             }
@@ -1666,7 +1672,7 @@ BarWindow : AppBarWindow {
                 }
             }
             onClicked: (mouse) => {
-                if (mouse.button == Qt.RightButton) { mainMenu.popup(mouse.x, mouse.y) }
+                if (mouse.button == Dil.RightButton) { mainMenu.popup(mouse.x, mouse.y) }
             }
         }
 
@@ -1683,65 +1689,65 @@ BarWindow : AppBarWindow {
             // window on screen only, titled by its app: the way to grant it.
             MenuItem {
                 visible: !Host.windowAccess
-                text: qsTr("Allow window access...")
+                text: dTr("Allow window access...")
                 onTriggered: { Host.askWindowAccess() }
             }
             MenuItem {
-                text: qsTr("Search apps...")
+                text: dTr("Search apps...")
                 onTriggered: { AppsMenu.action(AppsAction.Run) }
             }
             MenuItem {
-                text: qsTr("Activity Monitor")
+                text: dTr("Activity Monitor")
                 onTriggered: { AppsMenu.action(AppsAction.TaskManager) }
             }
             // The Dock Maczee hides (hideDock), shown for now and hidden again.
             MenuItem {
                 visible: Cfg.hideDock
-                text: Host.dockShown ? qsTr("Hide the Dock") : qsTr("Show the Dock")
+                text: Host.dockShown ? dTr("Hide the Dock") : dTr("Show the Dock")
                 onTriggered: { Host.toggleDock() }
             }
             // The power choices (menus.dil): a submenu's row, as the parser
             // writes `Menu { title: ... }` inside a Menu -- which it does only
             // for a Menu itself, not a component made from one.
             MenuItem {
-                text: qsTr("Power")
+                text: dTr("Power")
                 dil_submenu: true
                 onTriggered: { powerMenu.dil_openSubmenu() }
                 PowerMenu { id: powerMenu }
             }
             MenuSeparator {}
             MenuItem {
-                text: qsTr("Pin an app...")
+                text: dTr("Pin an app...")
                 onTriggered: { Pins.askPinProgram(bar.screenName) }
             }
             MenuItem {
-                text: qsTr("New pinned group...")
+                text: dTr("New pinned group...")
                 onTriggered: { Pins.newGroup(bar.screenName) }
             }
             MenuItem {
-                text: qsTr("Scan disk for new unregistered apps")
+                text: dTr("Search the disk for other apps")
                 onTriggered: { Host.scanForApps() }
             }
             MenuItem {
-                text: qsTr("Rebuild icon cache")
+                text: dTr("Rebuild icon cache")
                 onTriggered: { Host.rebuildIcons() }
             }
             MenuSeparator {}
             MenuItem {
-                text: qsTr("Settings...")
+                text: dTr("Settings...")
                 onTriggered: { Host.openSettings() }
             }
             MenuSeparator {}
             MenuItem {
-                text: qsTr("Restart Maczee")
+                text: dTr("Restart Maczee")
                 onTriggered: { Host.restart() }
             }
             MenuItem {
-                text: qsTr("Exit Maczee")
+                text: dTr("Quit Maczee")
                 onTriggered: { Host.quit() }
             }
             MenuItem {
-                text: qsTr("Uninstall Maczee...")
+                text: dTr("Uninstall Maczee...")
                 onTriggered: { Host.uninstall() }
             }
         }

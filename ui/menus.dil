@@ -100,13 +100,13 @@ PinMenu : BarMenu {
     MenuSeparator { visible: pinMenu.jumps.rows.length > 0 }
     MenuItem {
         visible: !pinMenu.group
-        text: qsTr("Open")
+        text: dTr("Open")
         onTriggered: { Pins.launchPin(pinMenu.path, pinMenu.screen) }
     }
     // Its Options window (src/pins.cpp ask_options).
     MenuItem {
         visible: !pinMenu.group
-        text: qsTr("Options...")
+        text: dTr("Options...")
         onTriggered: { Pins.askOptions(pinMenu.path) }
     }
     // An app into one of the bar's groups (Winzee's drag onto a folder).
@@ -114,7 +114,7 @@ PinMenu : BarMenu {
     Repeater {
         model: pinMenu.groups.length
         delegate: MenuItem {
-            text: qsTr("Move to group: ") + (index < pinMenu.groups.length ? pinMenu.groups[index] : "")
+            text: dTr("Move to group: ") + (index < pinMenu.groups.length ? pinMenu.groups[index] : "")
             onTriggered: {
                 Pins.moveIntoGroup(pinMenu.ref, index, index < pinMenu.groups.length ? pinMenu.groups[index] : "")
             }
@@ -124,29 +124,29 @@ PinMenu : BarMenu {
     // menu in the group's popup (ui/groupapp.dil).
     MenuItem {
         visible: pinMenu.group
-        text: qsTr("Rename group...")
+        text: dTr("Rename group...")
         onTriggered: { Pins.renameGroup(pinMenu.ref) }
     }
     // Its Options window (src/pins.cpp ask_group_options): icons only, columns.
     MenuItem {
         visible: pinMenu.group
-        text: qsTr("Options...")
+        text: dTr("Options...")
         onTriggered: { Pins.groupOptions(pinMenu.ref) }
     }
     // An icon of its own (Windows' Change Icon dialog), or back to none.
     MenuItem {
         visible: pinMenu.group
-        text: qsTr("Change icon...")
+        text: dTr("Change icon...")
         onTriggered: { Pins.askGroupIcon(pinMenu.ref) }
     }
     MenuItem {
         visible: pinMenu.group && pinMenu.icon != ""
-        text: qsTr("Default icon")
+        text: dTr("Default icon")
         onTriggered: { Pins.resetGroupIcon(pinMenu.ref) }
     }
     MenuItem {
         visible: pinMenu.group
-        text: qsTr("Ungroup")
+        text: dTr("Ungroup")
         onTriggered: { Pins.ungroup(pinMenu.ref) }
     }
     MenuSeparator {}
@@ -154,11 +154,11 @@ PinMenu : BarMenu {
     // to its place.
     MenuItem {
         visible: pinMenu.behind
-        text: qsTr("Move to the front")
+        text: dTr("Move to the front")
         onTriggered: { pinMenu.moveToFront() }
     }
     MenuItem {
-        text: pinMenu.group ? qsTr("Unpin group") : qsTr("Unpin from taskbar")
+        text: pinMenu.group ? dTr("Unpin group") : dTr("Unpin from the bar")
         onTriggered: { Pins.unpin(pinMenu.ref) }
     }
 }
@@ -169,9 +169,9 @@ PinMenu : BarMenu {
 PowerMenu : Menu {
     id: powerMenu
     property bool shutDown: true
-    MenuItem { text: qsTr("Lock"); onTriggered: { AppsMenu.action(AppsAction.Lock) } }
-    MenuItem { text: qsTr("Log out"); onTriggered: { AppsMenu.action(AppsAction.LogOut) } }
-    MenuItem { text: qsTr("Sleep"); onTriggered: { AppsMenu.action(AppsAction.Sleep) } }
-    MenuItem { text: qsTr("Restart"); onTriggered: { AppsMenu.action(AppsAction.Restart) } }
-    MenuItem { visible: powerMenu.shutDown; text: qsTr("Shut down"); onTriggered: { AppsMenu.action(AppsAction.ShutDown) } }
+    MenuItem { text: dTr("Lock"); onTriggered: { AppsMenu.action(AppsAction.Lock) } }
+    MenuItem { text: dTr("Log out"); onTriggered: { AppsMenu.action(AppsAction.LogOut) } }
+    MenuItem { text: dTr("Sleep"); onTriggered: { AppsMenu.action(AppsAction.Sleep) } }
+    MenuItem { text: dTr("Restart"); onTriggered: { AppsMenu.action(AppsAction.Restart) } }
+    MenuItem { visible: powerMenu.shutDown; text: dTr("Shut down"); onTriggered: { AppsMenu.action(AppsAction.ShutDown) } }
 }

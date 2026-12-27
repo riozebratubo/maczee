@@ -75,6 +75,6 @@ global SettingsUi controller
     function version() -> string reads()
     function thirdPartyNotices() -> string reads()
     // A source text from C++ (a settings category's name), translated as
-    // qsTr translates the .dil's own (src/tr.h).
+    // dTr translates the .dil's own (src/tr.h).
     function trText(source: string) -> string reads()
 }

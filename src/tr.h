@@ -1,6 +1,6 @@
 // User-visible text written in C++, translated through the same catalogs as
-// the .dil's qsTr (dil/runtime/dil_i18n.h): tr("Network") is what
-// qsTr("Network") is in a .dil, the source text itself while no catalog
+// the .dil's dTr (dil/runtime/dil_i18n.h): tr("Network") is what
+// dTr("Network") is in a .dil, the source text itself while no catalog
 // matches -- as today, with none shipped.
 //
 // dilc --extract-strings reads only the .dil files. These are marked for

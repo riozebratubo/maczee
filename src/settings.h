@@ -21,6 +21,9 @@ enum Kind { Bool = 1, Int = 2, Color = 3, Text = 4 };
 // Reads the stored values over Cfg's declared defaults, and sets Cfg. After
 // store::open() (without a store: the defaults, and nothing is saved).
 void load();
+// load()'s last read of maczee.db failed: the values in use are the defaults,
+// not the user's (a backup made of them would pass for the user's settings).
+bool read_failed();
 
 bool        has(const char* key);
 Kind        kind(const char* key);

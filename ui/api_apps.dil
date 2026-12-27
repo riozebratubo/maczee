@@ -47,6 +47,10 @@ global AppsMenu controller
     readonly property bool   open: false
     readonly property string screen: ""
     readonly property string query: ""
+    // The height there is for it on that monitor, in dp, off the bar and the
+    // menu bar (src/apps.cpp tell_room, as it opens); 0 not known. The menu
+    // is no taller: its size comes from settings and the bar's scale alone.
+    readonly property real   roomH: 0
 
     function toggle(screen: string)
     function close()
