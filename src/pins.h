@@ -58,10 +58,12 @@ std::string monitor_list(store::PinList list, const std::string& screen);
 // running app makes another window (its own File > New Window; a second
 // copy, open -n, only when it has none) -- a pin's or a task button's
 // Shift+click, "New window" -- else a running app is only brought forward.
+// `params`: what an app is started with, split as a shell does
+// (split_args.h); one already running does not get them.
 void launch(const std::string& path, const std::string& screen = {}, const std::string& open_in = {},
-            const std::string& place = {}, bool new_instance = false);
+            const std::string& place = {}, bool new_instance = false, const std::string& params = {});
 // A pinned app (a bar pin, an app of a pinned group): launched with its
-// options (store::pin_open_in, store::pin_place; its Options window).
+// options (store::pin_open_in, pin_place, pin_params; its Options window).
 void launch_pin(const std::string& path, const std::string& screen = {});
 // A folder opened as a pinned folder is: a Finder window, moved to the bar's
 // monitor (openAppsOnSameMonitor) as it comes, brought to the front. Not
@@ -171,7 +173,7 @@ void remove_from_group(const std::string& screen, int group_index, const std::st
 // A pinned app's Options window (ui/pinoptions.dil; Pins.optionsAsked):
 // opened for the path it is pinned as (a bar pin, an app of a group). Its
 // options: "Name", its display name (one left as the default, or emptied, is
-// saved as none); "Open in", the folder it starts in ("" for its own); "Window",
+// saved as none); "Parameters", what it is started with; "Open in", the folder it starts in ("" for its own); "Window",
 // its window's layout (`place`, the drop-down's index: as it opens,
 // filling the screen, left/right/top/bottom half). options_answered() is its
 // OK (ok) or Cancel; browse_open_in() is macOS' folder panel, its pick handed
@@ -179,7 +181,8 @@ void remove_from_group(const std::string& screen, int group_index, const std::st
 // "Open in" is kept as saved but not offered (canOpenIn false): macOS opens
 // an app with no working folder of the caller's choosing.
 void ask_options(const std::string& path);
-void options_answered(int ticket, bool ok, const std::string& name, const std::string& open_in, int place);
+void options_answered(int ticket, bool ok, const std::string& name, const std::string& params,
+                      const std::string& open_in, int place);
 void browse_open_in(int ticket, const std::string& start);
 
 // Rows made again (their icon sources too): after "Rebuild icon cache".

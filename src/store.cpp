@@ -176,7 +176,7 @@ namespace {
 
 // The schema this build's statements were checked against: the highest
 // Migration of maczee.qry.
-constexpr int64_t kSchemaVersion = 11;
+constexpr int64_t kSchemaVersion = 12;
 
 OpenProblem g_open_problem = OpenProblem::None;
 
@@ -598,6 +598,86 @@ void set_pin_names(const std::map<std::string, std::string>& all)
         warn("set_pin_names", ok ? g_db.error() : std::string("a statement failed"));
 }
 
+// The pins' parameters, kept as the folders are.
+namespace {
+std::optional<std::map<std::string, std::string>> g_pin_params;
+
+const std::map<std::string, std::string>& params_by_path()
+{
+    static const std::map<std::string, std::string> none;
+    if (!g_pin_params)
+    {
+        auto r = qry::PinOptions::AllPinParams().run(g_db);
+        if (!r.success)
+        {
+            ++g_read_failures;   // a backup made now would hold none (backup.cpp)
+            warn("pin_params", r.summary());
+            return none;   // not kept: read again next time (open_ins)
+        }
+        g_pin_params.emplace();
+        for (const auto& [path, params] : r.values)
+            if (!params.empty())
+                (*g_pin_params)[path] = params;
+    }
+    return *g_pin_params;
+}
+} // namespace
+
+std::string pin_params(const std::string& path)
+{
+    if (!is_open() || path.empty())
+        return {};
+    const auto& all = params_by_path();
+    auto        it  = all.find(path);
+    return it == all.end() ? std::string() : it->second;
+}
+
+void set_pin_params(const std::string& path, const std::string& params)
+{
+    if (!is_open() || path.empty())
+        return;
+    g_pin_params.reset();
+    dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
+    auto r = qry::PinOptions::SetPinParams().set_path(path).set_params(params).run(g_db);
+    if (!r.success)
+    {
+        warn("set_pin_params", r.summary());
+        return;   // nothing kept: the transaction is rolled back as it ends
+    }
+    bool ok = true;   // every statement went in: else nothing is kept
+    if (params.empty())
+        ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
+    if (!ok || !t.commit())
+        warn("set_pin_params", ok ? g_db.error() : std::string("a statement failed"));
+}
+
+std::map<std::string, std::string> all_pin_params()
+{
+    if (!is_open())
+        return {};
+    return params_by_path();
+}
+
+void set_all_pin_params(const std::map<std::string, std::string>& all)
+{
+    if (!is_open())
+        return;
+    g_pin_params.reset();
+    dil::sql::Transaction t(g_db);
+    if (!began(t))
+        return;
+    bool ok = true;   // every statement went in: else nothing is kept
+    ok = qry::PinOptions::ClearPinParams().run(g_db).success && ok;
+    for (const auto& [path, params] : all)
+        if (!path.empty() && !params.empty())
+            ok = qry::PinOptions::SetPinParams().set_path(path).set_params(params).run(g_db).success && ok;
+    ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
+    if (!ok || !t.commit())
+        warn("set_all_pin_params", ok ? g_db.error() : std::string("a statement failed"));
+}
+
 void note_launch(const std::string& path)
 {
     if (!is_open() || path.empty())
@@ -805,6 +885,7 @@ void forget_cached()
     g_open_in.reset();
     g_place.reset();
     g_pin_names.reset();
+    g_pin_params.reset();
     g_tray_order.reset();
     g_tray_hidden.reset();
     g_tray_removed.reset();

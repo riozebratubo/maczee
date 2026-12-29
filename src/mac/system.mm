@@ -232,7 +232,8 @@ uint32_t system_accent()
 
 // ---- Starting things
 
-bool open_path(const std::string& path, const std::vector<std::string>& files, bool new_instance)
+bool open_path(const std::string& path, const std::vector<std::string>& files, bool new_instance,
+               const std::vector<std::string>& args)
 {
     // No path, no URL: fileURLWithPath: "must not be an empty path" (its
     // documentation), and nothing says what it makes of one.
@@ -253,6 +254,13 @@ bool open_path(const std::string& path, const std::vector<std::string>& files, b
     cfg.createsNewApplicationInstance = new_instance;
     if (is_app(path))
     {
+        if (!args.empty())
+        {
+            NSMutableArray<NSString*>* list = [NSMutableArray array];
+            for (const std::string& a : args)
+                [list addObject:ns(a)];
+            cfg.arguments = list;
+        }
         if (files.empty())
             [NSWorkspace.sharedWorkspace openApplicationAtURL:url configuration:cfg completionHandler:done];
         else

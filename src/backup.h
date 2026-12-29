@@ -11,6 +11,7 @@
 //     "pinOpenIn":   { "<path>": "<folder>", ... },
 //     "pinPlace":    { "<path>": "max" | "left" | ..., ... },
 //     "pinName":     { "<path>": "<name>", ... },
+//     "pinParams":   { "<path>": "<parameters>", ... },
 //     "trayOrder":   ["exeName|uID", ...],   // winzee's lists: nothing on macOS
 //     "trayHidden":  [...],                  // reads them; written and read back
 //     "trayRemoved": [...],                  // as they are. (A winzee backup is

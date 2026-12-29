@@ -22,9 +22,11 @@ void     set_app_dark(bool dark);
 // ---- Starting things
 // An app (a bundle), a document or a folder opened, as Finder opens it.
 // `files`: documents the app opens. `new_instance`: another copy of a
-// running app (open -n). False only for a path that makes no URL: macOS
+// running app (open -n). `args`: what an app is started with (open --args;
+// one already running does not get them). False only for a path that makes no URL: macOS
 // opens it off the frame thread, and a refusal then is logged.
-bool open_path(const std::string& path, const std::vector<std::string>& files = {}, bool new_instance = false);
+bool open_path(const std::string& path, const std::vector<std::string>& files = {}, bool new_instance = false,
+               const std::vector<std::string>& args = {});
 // A URL (https:, x-apple.systempreferences:, mailto:).
 bool open_url(const std::string& url);
 // The app a bundle identifier names, "" when not installed.

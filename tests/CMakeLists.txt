@@ -33,6 +33,11 @@ dil_add_test(saved_order_test
     SOURCES  saved_order_test.cpp
     INCLUDES "${MACZEE}")
 
+# A pin's parameters split as a shell does (src/split_args.h).
+dil_add_test(split_args_test
+    SOURCES  split_args_test.cpp
+    INCLUDES "${MACZEE}")
+
 # The apps menu's search: folding and scoring (src/engine/fuzzy.cpp).
 dil_add_test(fuzzy_test
     SOURCES  fuzzy_test.cpp "${MACZEE}/src/engine/fuzzy.cpp"

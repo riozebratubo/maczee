@@ -11,6 +11,7 @@
 #include "src/mac/system.h"
 #include "src/model_sync.h"
 #include "src/settings.h"
+#include "src/split_args.h"
 #include "src/store.h"
 
 #include "dil/runtime/dil_after.h"
@@ -897,7 +898,7 @@ struct NameAsk
 };
 NameAsk g_ask;
 
-// A pinned app's options (its Options window: "Name", "Open in", "Window")
+// A pinned app's options (its Options window: "Name", "Parameters", ...)
 // are kept by the pin's path, and stayed when the pin went: an app pinned
 // again months later came back under the name and with the layout its old pin
 // had, with nothing to say why. Dropped here, after a list was written, for
@@ -910,7 +911,8 @@ void drop_orphan_options()
     const auto open_in = store::pin_open_ins();
     const auto place   = store::pin_places();
     const auto name    = store::pin_names();
-    if (open_in.empty() && place.empty() && name.empty())
+    const auto params  = store::all_pin_params();
+    if (open_in.empty() && place.empty() && name.empty() && params.empty())
         return;
     const unsigned                  failures = store::read_failures();
     std::unordered_set<std::string> pinned;
@@ -942,6 +944,9 @@ void drop_orphan_options()
     for (const auto& [path, v] : name)
         if (!pinned.count(path))
             store::set_pin_name(path, {}), ++dropped;
+    for (const auto& [path, v] : params)
+        if (!pinned.count(path))
+            store::set_pin_params(path, {}), ++dropped;
     if (dropped)
         dil::log_info("maczee", "pins: %d option(s) of apps no longer pinned dropped", dropped);
 }
@@ -1007,11 +1012,11 @@ void displays_changed()
 void launch_pin(const std::string& path, const std::string& screen)
 {
     const bool another = ui::Cfg::shiftClickNewInstance() && mac::shift_held();
-    launch(path, screen, store::pin_open_in(path), store::pin_place(path), another);
+    launch(path, screen, store::pin_open_in(path), store::pin_place(path), another, store::pin_params(path));
 }
 
 void launch(const std::string& path, const std::string& screen, const std::string& open_in,
-            const std::string& place_name, bool new_instance)
+            const std::string& place_name, bool new_instance, const std::string& params)
 {
     if (path.empty())
         return;
@@ -1020,6 +1025,9 @@ void launch(const std::string& path, const std::string& screen, const std::strin
     // asks can name (a Mac app never reads one anyway). Kept as saved, so a
     // backup carries it.
     (void)open_in;
+    // Read by the app as it starts: one already running is brought forward
+    // without them.
+    const std::vector<std::string> args = split_args(params);
     // The bar's monitor: the launch's first new window is moved there once
     // it shows (start_placing), as macOS lets no launch name a screen.
     HMONITOR on = nullptr;
@@ -1042,15 +1050,15 @@ void launch(const std::string& path, const std::string& screen, const std::strin
     if (new_instance && app_path(path) && quick_path(path))
         if (const int pid = engine::app_pid(store::widen(path)))
         {
-            engine::app_new_window(pid, [path] {
-                if (!mac::open_path(path, {}, true))
+            engine::app_new_window(pid, [path, args] {
+                if (!mac::open_path(path, {}, true, args))
                     dil::log_warning("maczee", "pins: opening %s again failed", path.c_str());
             });
             store::note_launch(path);
             return;
         }
     // LaunchServices does the work off the frame thread (mac::open_path).
-    if (!mac::open_path(path, {}, false))
+    if (!mac::open_path(path, {}, false, args))
     {
         dil::log_warning("maczee", "pins: opening %s failed", path.c_str());
         stop_placing();   // nothing comes: not left to move another window
@@ -1129,7 +1137,7 @@ bool open_with(const std::string& path, const std::string& files_utf8, const std
     if (!screen.empty() && ui::Cfg::openAppsOnSameMonitor())
         on = bar_monitor(screen);   // the floating bar: the screen it is on now
     start_placing(on, owner_of_app(path), parse_place(store::pin_place(path)), path);
-    const bool ok = mac::open_path(path, files);
+    const bool ok = mac::open_path(path, files, false, split_args(store::pin_params(path)));
     dil::log_info("maczee", "pins: %zu file(s) dropped on %s: %s", files.size(), path.c_str(),
                   ok ? "opened" : "not opened");
     if (ok)
@@ -1473,6 +1481,12 @@ void carry_options(const std::string& was, const std::string& now)
             store::set_pin_name(now, name);
         store::set_pin_name(was, {});
     }
+    if (const std::string params = store::pin_params(was); !params.empty())
+    {
+        if (store::pin_params(now).empty())
+            store::set_pin_params(now, params);
+        store::set_pin_params(was, {});
+    }
 }
 
 } // namespace
@@ -1687,11 +1701,12 @@ void ask_options(const std::string& path)
     // starts an app with no working folder of the caller's choosing
     // (launch). A folder saved (a backup from winzee) is shown as it is.
     ui::Pins::optionsAsked(g_options_ticket, tr_args("%1 - Options", { name_of(path) }), name_of(path),
-                           g_options_default_name, store::pin_open_in(path), place_index(store::pin_place(path)),
-                           std::string(), false);
+                           g_options_default_name, store::pin_params(path), store::pin_open_in(path), place_index(store::pin_place(path)),
+                           std::string(), false, app_path(path));
 }
 
-void options_answered(int ticket, bool ok, const std::string& name, const std::string& open_in, int place)
+void options_answered(int ticket, bool ok, const std::string& name, const std::string& params,
+                      const std::string& open_in, int place)
 {
     if (ticket != g_options_ticket)
         return;   // an ask no longer open
@@ -1712,6 +1727,16 @@ void options_answered(int ticket, bool ok, const std::string& name, const std::s
         dil::log_info("maczee", "pins: %s is named %s", path.c_str(), own.empty() ? "by default" : own.c_str());
         refresh_all();
         apps::refresh_icons();   // the apps menu's pin of it shows the same name
+    }
+    // As typed, the blanks around it off. Not written to the log: it may hold
+    // a password or a key.
+    const size_t      p0   = params.find_first_not_of(" \t\r\n");
+    const size_t      p1   = params.find_last_not_of(" \t\r\n");
+    const std::string with = p0 == std::string::npos ? std::string() : params.substr(p0, p1 - p0 + 1);
+    if (with != store::pin_params(path))
+    {
+        store::set_pin_params(path, with);
+        dil::log_info("maczee", "pins: %s starts with %s", path.c_str(), with.empty() ? "no parameters" : "parameters of its own");
     }
     // Trimmed, without a trailing '/' (but "/" kept), quotes dropped (a path
     // pasted from Finder's "Copy as Pathname" in quotes).
