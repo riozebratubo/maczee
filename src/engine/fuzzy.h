@@ -3,7 +3,8 @@
 // when `partial` (Winzee's appMenuSearchFuzzy) -- the letters in order
 // ("vsc" in "Visual Studio Code"). Plain C++ and CoreFoundation, no DIL.
 //
-// (A small cousin of Filo's listing.cpp match_score.)
+// The scoring is DIL's shared engine (dil/search, Options::launcher()), the
+// one Winzee's and Filo's searches run on; the folding is CoreFoundation's.
 #pragma once
 
 #include <cstdint>

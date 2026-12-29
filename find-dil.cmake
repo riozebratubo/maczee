@@ -1,5 +1,5 @@
 # find-dil.cmake -- which DIL checkout an app outside DIL builds against; then that checkout's
-# dil-use.cmake, which reads the app's Manifest.json "dil".
+# dil-use.cmake, which reads the app's Manifest.json "dil" (BUILD.md, "Which DIL builds an app").
 #
 # Copy this file into the app's repository -- one copy serves every app in it -- and include it
 # before project(), by its path from the app:
@@ -95,7 +95,7 @@ if(NOT _fd_path)
         message(FATAL_ERROR "No DIL checkout for ${CMAKE_CURRENT_SOURCE_DIR}: none named by -DDIL_ROOT, by DIL_ROOT "
                             "in the environment or by a dil-root.txt at or above the app, and none at or above it or "
                             "in a folder named dil beside those. Build with a DIL checkout's build.ps1 / build.sh, or "
-                            "say where one is.")
+                            "say where one is (BUILD.md, \"Which DIL builds an app\").")
     endif()
 endif()
 

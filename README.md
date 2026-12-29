@@ -82,6 +82,8 @@ Maczee isn't notarized by Apple, so macOS may refuse to open it the first time. 
 
 Paths inside your home folder are saved so another user or Mac finds them in its own, so the file can be shared with others or carried across machines.
 
+**Treat a backup from someone else as you would a program from them:** a pin can start anything, under any name. Before anything is replaced, Maczee shows what the chosen file would do, and what in it to look at before saying yes. Import only files you made yourself or trust.
+
 ## Built with
 
 Maczee is written in C++ on macOS' own APIs, with its UI built on [DIL](https://github.com/riozebratubo/dil), my own UI framework (MIT). These pieces of third-party code are built into it, and each keeps its own licence:
@@ -140,6 +142,10 @@ The result is `out/Maczee.app`. Add `--run` to start it once it is built, `--dmg
 
 The first build makes a self-signed certificate named "Maczee Local Signing", in a keychain of its own, and every build is signed with it (`sign.sh`). macOS keeps the Accessibility permission by the app's signature, so the permission you give once holds for the builds after. It is for local builds only: the certificate never leaves your Mac.
 
+`./github_release.sh` makes the release itself: it asks for the version, builds the disk image (`./build.sh --arch universal --dmg`), tags the current commit and drafts the GitHub release with the image and the list of commits since the previous one. It needs the [GitHub CLI](https://cli.github.com), logged in.
+
+`tests/` holds Maczee's automated tests, a CMake project of its own built with DIL's test framework: see `tests/README.md`.
+
 ## Donations are welcome
 
 If you like Maczee and want to support its development, you can buy me a coffee. Any amount is fine and appreciated, and your support means a lot to me. Thank you!
@@ -151,5 +157,5 @@ If you like Maczee and want to support its development, you can buy me a coffee.
 ## Check out my other projects
 
 - [Winzee](https://github.com/riozebratubo/winzee): a lightweight taskbar replacement for Windows 11
-- [Filo](https://github.com/riozebratubo/filo): a fast, lean file explorer for Windows
+- [Filo](https://github.com/riozebratubo/filo): a fast, lean file explorer for Windows, Linux and macOS
 - [Tilecopy](https://github.com/riozebratubo/tilecopy): a local delta file copy tool for Windows that supports folders and raw drives
