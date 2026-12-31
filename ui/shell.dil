@@ -67,11 +67,11 @@ Shell : Item {
     onTextWantChanged: { host.applyText() }
     onTextBodyChanged: { host.applyText() }
 
-    // Cfg.uiScale (tens of percent): how big a dp is, as Cupertino's own
+    // Cfg.uiScale (percent): how big a dp is, as Cupertino's own
     // desktopScale (0.8 of a point) times it. DIL reads Theme.desktopScale
     // every frame: the windows, their content and the pointer follow at once.
     property int uiScale: Cfg.uiScale.value
-    function applyScale() { Theme.desktopScale = 0.8 * host.uiScale / 10.0 }
+    function applyScale() { Theme.desktopScale = 0.8 * host.uiScale / 100.0 }
     onUiScaleChanged: { host.applyScale() }
 
     property bool  lookDark: Look.dark

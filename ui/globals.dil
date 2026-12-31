@@ -115,10 +115,10 @@ global Cfg reflect
     readonly property bool launchAtLogin: true
 
     // ---- Taskbar
-    // Maczee's own: the size of everything it draws, in tens of percent (10:
-    // 100 %, the style's own dp; 12: 120 %). shell.dil makes Theme.desktopScale
+    // Maczee's own: the size of everything it draws, in percent (100:
+    // the style's own dp), by 5; it was in tens (src/settings.cpp clamp). shell.dil makes Theme.desktopScale
     // of it, and native code turns dp into desktop points by it (app::dp_points).
-    readonly property IntSetting uiScale: IntSetting { value: 10, min: 5, max: 25 }
+    readonly property IntSetting uiScale: IntSetting { value: 100, min: 50, max: 250 }
     readonly property BarPosition position: BarPosition.Bottom
     readonly property IntSetting theme: IntSetting { value: 0, min: 0, max: 11 }   // Winzee's 11 presets, 10 = Custom; 11 = macOS' own colours
     readonly property IntSetting thickness: IntSetting { value: 40, min: 28, max: 120 }
