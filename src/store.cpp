@@ -354,329 +354,187 @@ void set_pins(PinList list, const std::string& monitor, const std::vector<std::s
         warn("set_pins", ok ? g_db.error() : std::string("a statement failed"));
 }
 
-// The pins' options, read once (every launch of a pin asks) and kept; the
-// setters below are their only writers.
+// The pins' options (pin_option's columns: the folder, the window layout,
+// the name, the parameters), each read once (every launch of a pin asks) and
+// kept; the setters below are their only writers. One PinOption for each --
+// the four were written out one after another, some seventy lines apiece,
+// alike but for the column's three statements (from Winzee).
 namespace {
-std::optional<std::map<std::string, std::string>> g_open_in;
 
-// A read that failed is said and not kept (read again next time), as the
-// pins' lists: kept as an empty map, every pin's option was gone until a
-// restart -- and a backup made meanwhile held none.
-const std::map<std::string, std::string>& open_ins()
-{
-    static const std::map<std::string, std::string> none;
-    if (!g_open_in)
-    {
-        auto r = qry::PinOptions::AllPinOpenIn().run(g_db);
-        if (!r.success)
-        {
-            ++g_read_failures;   // a backup made now would hold none (backup.cpp)
-            warn("pin_open_in", r.summary());
-            return none;
-        }
-        g_open_in.emplace();
-        for (const auto& [path, dir] : r.values)
-            if (!dir.empty())
-                (*g_open_in)[path] = dir;
-    }
-    return *g_open_in;
-}
-} // namespace
+using Options = std::map<std::string, std::string>;   // by the pin's path; none "" in it
 
-std::string pin_open_in(const std::string& path)
+// A read's rows into `all` (those with a value). False, and `why` said, when
+// it was not read.
+template <typename Result>
+bool read_option(Result r, Options& all, std::string& why)
 {
-    if (!is_open() || path.empty())
-        return {};
-    const auto& all = open_ins();
-    auto        it  = all.find(path);
-    return it == all.end() ? std::string() : it->second;
-}
-
-void set_pin_open_in(const std::string& path, const std::string& dir)
-{
-    if (!is_open() || path.empty())
-        return;
-    g_open_in.reset();
-    dil::sql::Transaction t(g_db);
-    if (!began(t))
-        return;
-    auto r = qry::PinOptions::SetPinOpenIn().set_path(path).set_open_in(dir).run(g_db);
     if (!r.success)
     {
-        warn("set_pin_open_in", r.summary());
-        return;   // nothing kept: the transaction is rolled back as it ends
+        why = r.summary();
+        return false;
     }
-    bool ok = true;   // every statement went in: else nothing is kept
-    if (dir.empty())
-        ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
-    if (!ok || !t.commit())
-        warn("set_pin_open_in", ok ? g_db.error() : std::string("a statement failed"));
+    for (const auto& [path, value] : r.values)
+        if (!value.empty())
+            all[path] = value;
+    return true;
 }
 
-std::map<std::string, std::string> pin_open_ins()
+// One statement's result: false, and `why` said, when it failed.
+template <typename Result>
+bool wrote(Result r, std::string* why)
 {
-    if (!is_open())
-        return {};
-    return open_ins();
+    if (!r.success && why)
+        *why = r.summary();
+    return r.success;
 }
 
-void set_pin_open_ins(const std::map<std::string, std::string>& all)
+struct PinOption
 {
-    if (!is_open())
-        return;
-    g_open_in.reset();
-    dil::sql::Transaction t(g_db);
-    if (!began(t))
-        return;
-    bool ok = true;   // every statement went in: else nothing is kept
-    ok = qry::PinOptions::ClearPinOpenIns().run(g_db).success && ok;
-    for (const auto& [path, dir] : all)
-        if (!path.empty() && !dir.empty())
-            ok = qry::PinOptions::SetPinOpenIn().set_path(path).set_open_in(dir).run(g_db).success && ok;
-    ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
-    if (!ok || !t.commit())
-        warn("set_pin_open_ins", ok ? g_db.error() : std::string("a statement failed"));
-}
+    const char* what;       // the read's name ("pin_open_in"), as the log says it
+    const char* set_what;   // ...one pin's write, and every pin's
+    const char* set_all_what;
+    bool (*read)(Options& all, std::string& why);                                     // the column, every pin's
+    bool (*set)(const std::string& path, const std::string& value, std::string* why);   // one pin's
+    bool (*clear)();                                                                  // every pin's, to ""
 
-// The pins' window layouts, kept as the folders are.
-namespace {
-std::optional<std::map<std::string, std::string>> g_place;
+    std::optional<Options> kept;
 
-const std::map<std::string, std::string>& places()
-{
-    static const std::map<std::string, std::string> none;
-    if (!g_place)
+    // A read that failed is said and not kept (read again next time), as the
+    // pins' lists: kept as an empty map, every pin's option was gone until a
+    // restart -- and a backup made meanwhile held none.
+    const Options& all()
     {
-        auto r = qry::PinOptions::AllPinPlace().run(g_db);
-        if (!r.success)
+        static const Options none;
+        if (!kept)
         {
-            ++g_read_failures;   // a backup made now would hold none (backup.cpp)
-            warn("pin_place", r.summary());
-            return none;   // not kept: read again next time (open_ins)
+            Options     got;
+            std::string why;
+            if (!read(got, why))
+            {
+                ++g_read_failures;   // a backup made now would hold none (backup.cpp)
+                warn(what, why);
+                return none;
+            }
+            kept = std::move(got);
         }
-        g_place.emplace();
-        for (const auto& [path, place] : r.values)
-            if (!place.empty())
-                (*g_place)[path] = place;
+        return *kept;
     }
-    return *g_place;
-}
+
+    std::string of(const std::string& path)
+    {
+        if (!is_open() || path.empty())
+            return {};
+        const Options& o  = all();
+        auto           it = o.find(path);
+        return it == o.end() ? std::string() : it->second;
+    }
+
+    // "" takes the option off, and the pin's row with it when that was its last.
+    void set_one(const std::string& path, const std::string& value)
+    {
+        if (!is_open() || path.empty())
+            return;
+        kept.reset();
+        dil::sql::Transaction t(g_db);
+        if (!began(t))
+            return;
+        std::string why;
+        if (!set(path, value, &why))
+        {
+            warn(set_what, why);
+            return;   // nothing kept: the transaction is rolled back as it ends
+        }
+        bool ok = true;   // every statement went in: else nothing is kept
+        if (value.empty())
+            ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
+        if (!ok || !t.commit())
+            warn(set_what, ok ? g_db.error() : std::string("a statement failed"));
+    }
+
+    Options every()
+    {
+        if (!is_open())
+            return {};
+        return all();
+    }
+
+    // Written whole (a backup's import): the column emptied, then these.
+    void set_every(const Options& o)
+    {
+        if (!is_open())
+            return;
+        kept.reset();
+        dil::sql::Transaction t(g_db);
+        if (!began(t))
+            return;
+        bool ok = true;   // every statement went in: else nothing is kept
+        ok = clear() && ok;
+        for (const auto& [path, value] : o)
+            if (!path.empty() && !value.empty())
+                ok = set(path, value, nullptr) && ok;
+        ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
+        if (!ok || !t.commit())
+            warn(set_all_what, ok ? g_db.error() : std::string("a statement failed"));
+    }
+};
+
+PinOption g_open_in{
+    "pin_open_in", "set_pin_open_in", "set_pin_open_ins",
+    [](Options& all, std::string& why) { return read_option(qry::PinOptions::AllPinOpenIn().run(g_db), all, why); },
+    [](const std::string& path, const std::string& v, std::string* why) {
+        return wrote(qry::PinOptions::SetPinOpenIn().set_path(path).set_open_in(v).run(g_db), why);
+    },
+    [] { return qry::PinOptions::ClearPinOpenIns().run(g_db).success; },
+};
+
+PinOption g_place{
+    "pin_place", "set_pin_place", "set_pin_places",
+    [](Options& all, std::string& why) { return read_option(qry::PinOptions::AllPinPlace().run(g_db), all, why); },
+    [](const std::string& path, const std::string& v, std::string* why) {
+        return wrote(qry::PinOptions::SetPinPlace().set_path(path).set_place(v).run(g_db), why);
+    },
+    [] { return qry::PinOptions::ClearPinPlaces().run(g_db).success; },
+};
+
+PinOption g_pin_names{
+    "pin_name", "set_pin_name", "set_pin_names",
+    [](Options& all, std::string& why) { return read_option(qry::PinOptions::AllPinName().run(g_db), all, why); },
+    [](const std::string& path, const std::string& v, std::string* why) {
+        return wrote(qry::PinOptions::SetPinName().set_path(path).set_name(v).run(g_db), why);
+    },
+    [] { return qry::PinOptions::ClearPinNames().run(g_db).success; },
+};
+
+PinOption g_pin_params{
+    "pin_params", "set_pin_params", "set_all_pin_params",
+    [](Options& all, std::string& why) { return read_option(qry::PinOptions::AllPinParams().run(g_db), all, why); },
+    [](const std::string& path, const std::string& v, std::string* why) {
+        return wrote(qry::PinOptions::SetPinParams().set_path(path).set_params(v).run(g_db), why);
+    },
+    [] { return qry::PinOptions::ClearPinParams().run(g_db).success; },
+};
+
 } // namespace
 
-std::string pin_place(const std::string& path)
-{
-    if (!is_open() || path.empty())
-        return {};
-    const auto& all = places();
-    auto        it  = all.find(path);
-    return it == all.end() ? std::string() : it->second;
-}
+std::string pin_open_in(const std::string& path) { return g_open_in.of(path); }
+void        set_pin_open_in(const std::string& path, const std::string& dir) { g_open_in.set_one(path, dir); }
+std::map<std::string, std::string> pin_open_ins() { return g_open_in.every(); }
+void set_pin_open_ins(const std::map<std::string, std::string>& all) { g_open_in.set_every(all); }
 
-void set_pin_place(const std::string& path, const std::string& place)
-{
-    if (!is_open() || path.empty())
-        return;
-    g_place.reset();
-    dil::sql::Transaction t(g_db);
-    if (!began(t))
-        return;
-    auto r = qry::PinOptions::SetPinPlace().set_path(path).set_place(place).run(g_db);
-    if (!r.success)
-    {
-        warn("set_pin_place", r.summary());
-        return;   // nothing kept: the transaction is rolled back as it ends
-    }
-    bool ok = true;   // every statement went in: else nothing is kept
-    if (place.empty())
-        ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
-    if (!ok || !t.commit())
-        warn("set_pin_place", ok ? g_db.error() : std::string("a statement failed"));
-}
+std::string pin_place(const std::string& path) { return g_place.of(path); }
+void        set_pin_place(const std::string& path, const std::string& place) { g_place.set_one(path, place); }
+std::map<std::string, std::string> pin_places() { return g_place.every(); }
+void set_pin_places(const std::map<std::string, std::string>& all) { g_place.set_every(all); }
 
-std::map<std::string, std::string> pin_places()
-{
-    if (!is_open())
-        return {};
-    return places();
-}
+std::string pin_name(const std::string& path) { return g_pin_names.of(path); }
+void        set_pin_name(const std::string& path, const std::string& name) { g_pin_names.set_one(path, name); }
+std::map<std::string, std::string> pin_names() { return g_pin_names.every(); }
+void set_pin_names(const std::map<std::string, std::string>& all) { g_pin_names.set_every(all); }
 
-void set_pin_places(const std::map<std::string, std::string>& all)
-{
-    if (!is_open())
-        return;
-    g_place.reset();
-    dil::sql::Transaction t(g_db);
-    if (!began(t))
-        return;
-    bool ok = true;   // every statement went in: else nothing is kept
-    ok = qry::PinOptions::ClearPinPlaces().run(g_db).success && ok;
-    for (const auto& [path, place] : all)
-        if (!path.empty() && !place.empty())
-            ok = qry::PinOptions::SetPinPlace().set_path(path).set_place(place).run(g_db).success && ok;
-    ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
-    if (!ok || !t.commit())
-        warn("set_pin_places", ok ? g_db.error() : std::string("a statement failed"));
-}
-
-// The pins' display names, kept as the folders are.
-namespace {
-std::optional<std::map<std::string, std::string>> g_pin_names;
-
-const std::map<std::string, std::string>& names()
-{
-    static const std::map<std::string, std::string> none;
-    if (!g_pin_names)
-    {
-        auto r = qry::PinOptions::AllPinName().run(g_db);
-        if (!r.success)
-        {
-            ++g_read_failures;   // a backup made now would hold none (backup.cpp)
-            warn("pin_name", r.summary());
-            return none;   // not kept: read again next time (open_ins)
-        }
-        g_pin_names.emplace();
-        for (const auto& [path, name] : r.values)
-            if (!name.empty())
-                (*g_pin_names)[path] = name;
-    }
-    return *g_pin_names;
-}
-} // namespace
-
-std::string pin_name(const std::string& path)
-{
-    if (!is_open() || path.empty())
-        return {};
-    const auto& all = names();
-    auto        it  = all.find(path);
-    return it == all.end() ? std::string() : it->second;
-}
-
-void set_pin_name(const std::string& path, const std::string& name)
-{
-    if (!is_open() || path.empty())
-        return;
-    g_pin_names.reset();
-    dil::sql::Transaction t(g_db);
-    if (!began(t))
-        return;
-    auto r = qry::PinOptions::SetPinName().set_path(path).set_name(name).run(g_db);
-    if (!r.success)
-    {
-        warn("set_pin_name", r.summary());
-        return;   // nothing kept: the transaction is rolled back as it ends
-    }
-    bool ok = true;   // every statement went in: else nothing is kept
-    if (name.empty())
-        ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
-    if (!ok || !t.commit())
-        warn("set_pin_name", ok ? g_db.error() : std::string("a statement failed"));
-}
-
-std::map<std::string, std::string> pin_names()
-{
-    if (!is_open())
-        return {};
-    return names();
-}
-
-void set_pin_names(const std::map<std::string, std::string>& all)
-{
-    if (!is_open())
-        return;
-    g_pin_names.reset();
-    dil::sql::Transaction t(g_db);
-    if (!began(t))
-        return;
-    bool ok = true;   // every statement went in: else nothing is kept
-    ok = qry::PinOptions::ClearPinNames().run(g_db).success && ok;
-    for (const auto& [path, name] : all)
-        if (!path.empty() && !name.empty())
-            ok = qry::PinOptions::SetPinName().set_path(path).set_name(name).run(g_db).success && ok;
-    ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
-    if (!ok || !t.commit())
-        warn("set_pin_names", ok ? g_db.error() : std::string("a statement failed"));
-}
-
-// The pins' parameters, kept as the folders are.
-namespace {
-std::optional<std::map<std::string, std::string>> g_pin_params;
-
-const std::map<std::string, std::string>& params_by_path()
-{
-    static const std::map<std::string, std::string> none;
-    if (!g_pin_params)
-    {
-        auto r = qry::PinOptions::AllPinParams().run(g_db);
-        if (!r.success)
-        {
-            ++g_read_failures;   // a backup made now would hold none (backup.cpp)
-            warn("pin_params", r.summary());
-            return none;   // not kept: read again next time (open_ins)
-        }
-        g_pin_params.emplace();
-        for (const auto& [path, params] : r.values)
-            if (!params.empty())
-                (*g_pin_params)[path] = params;
-    }
-    return *g_pin_params;
-}
-} // namespace
-
-std::string pin_params(const std::string& path)
-{
-    if (!is_open() || path.empty())
-        return {};
-    const auto& all = params_by_path();
-    auto        it  = all.find(path);
-    return it == all.end() ? std::string() : it->second;
-}
-
-void set_pin_params(const std::string& path, const std::string& params)
-{
-    if (!is_open() || path.empty())
-        return;
-    g_pin_params.reset();
-    dil::sql::Transaction t(g_db);
-    if (!began(t))
-        return;
-    auto r = qry::PinOptions::SetPinParams().set_path(path).set_params(params).run(g_db);
-    if (!r.success)
-    {
-        warn("set_pin_params", r.summary());
-        return;   // nothing kept: the transaction is rolled back as it ends
-    }
-    bool ok = true;   // every statement went in: else nothing is kept
-    if (params.empty())
-        ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
-    if (!ok || !t.commit())
-        warn("set_pin_params", ok ? g_db.error() : std::string("a statement failed"));
-}
-
-std::map<std::string, std::string> all_pin_params()
-{
-    if (!is_open())
-        return {};
-    return params_by_path();
-}
-
-void set_all_pin_params(const std::map<std::string, std::string>& all)
-{
-    if (!is_open())
-        return;
-    g_pin_params.reset();
-    dil::sql::Transaction t(g_db);
-    if (!began(t))
-        return;
-    bool ok = true;   // every statement went in: else nothing is kept
-    ok = qry::PinOptions::ClearPinParams().run(g_db).success && ok;
-    for (const auto& [path, params] : all)
-        if (!path.empty() && !params.empty())
-            ok = qry::PinOptions::SetPinParams().set_path(path).set_params(params).run(g_db).success && ok;
-    ok = qry::PinOptions::DropEmptyPinOptions().run(g_db).success && ok;
-    if (!ok || !t.commit())
-        warn("set_all_pin_params", ok ? g_db.error() : std::string("a statement failed"));
-}
+std::string pin_params(const std::string& path) { return g_pin_params.of(path); }
+void        set_pin_params(const std::string& path, const std::string& params) { g_pin_params.set_one(path, params); }
+std::map<std::string, std::string> all_pin_params() { return g_pin_params.every(); }
+void set_all_pin_params(const std::map<std::string, std::string>& all) { g_pin_params.set_every(all); }
 
 void note_launch(const std::string& path)
 {
@@ -882,10 +740,8 @@ void forget_cached()
 {
     g_pins.clear();
     g_pin_monitors.clear();
-    g_open_in.reset();
-    g_place.reset();
-    g_pin_names.reset();
-    g_pin_params.reset();
+    for (PinOption* o : { &g_open_in, &g_place, &g_pin_names, &g_pin_params })
+        o->kept.reset();
     g_tray_order.reset();
     g_tray_hidden.reset();
     g_tray_removed.reset();

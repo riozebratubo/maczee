@@ -7,7 +7,8 @@
 #
 # 1. Asks for the version; Enter takes Manifest.json's. The build takes its
 #    version from Manifest.json, so for another version it offers to set it
-#    and commit that.
+#    and commit that -- and README.md's download link with it, which names
+#    the version twice.
 # 2. ./build.sh --arch universal --dmg -> out/Maczee-<version>.dmg. With
 #    --sign ID (and --notarize PROFILE) the app and the image are a Developer
 #    ID's; without, the app is signed by this Mac's local identity (sign.sh)
@@ -44,6 +45,14 @@ done
 die() { echo "ERROR: $*" >&2; exit 1; }
 confirm() { local a; read -r -p "$1 [y/N] " a; case "$a" in y | Y | yes | Yes) return 0 ;; *) return 1 ;; esac; }
 manifest_version() { sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' Manifest.json | head -n 1; }
+# README.md's download link (.../releases/download/<version>/Maczee-<version>.dmg):
+# the version it names ("" when the link is not there; "a/b" when its two
+# versions differ, which is no version). It stayed at the version before
+# until someone remembered it.
+readme_link='releases/download/\([0-9][0-9.]*\)/Maczee-\([0-9][0-9.]*[0-9]\)\.dmg'
+readme_version() {
+    sed -n "s|.*$readme_link.*|\1/\2|p" README.md | head -n 1 | awk -F/ '{ print ($1 == $2) ? $1 : $0 }'
+}
 # Changes to tracked files stop the release; untracked files are shown and asked about.
 asked_untracked=0
 clean_tree() {
@@ -81,13 +90,28 @@ if gh release list --limit 1000 --json tagName --jq '.[].tagName' | grep -Fxq "$
     die "$version already has a GitHub release or draft: not started."
 fi
 clean_tree
-if [ "$(manifest_version)" != "$version" ]; then
-    echo "Manifest.json is not $version yet."
-    confirm "Set the version to $version there and commit it?" || die "stopped: the build takes its version from Manifest.json"
-    # Only the version's text changes: the rest of the file stays as it is.
-    sed -i '' -e "1,/\"version\"/ s/\(\"version\"[[:space:]]*:[[:space:]]*\"\)[^\"]*\"/\1$version\"/" Manifest.json
-    [ "$(manifest_version)" = "$version" ] || die "Manifest.json's version could not be set"
-    git commit -m "chore: version $version" -- Manifest.json
+# Manifest.json, and README.md's download link (no link there: nothing to set).
+to_set=()
+[ "$(manifest_version)" = "$version" ] || to_set+=(Manifest.json)
+readme_now="$(readme_version)"
+[ -z "$readme_now" ] || [ "$readme_now" = "$version" ] || to_set+=(README.md)
+if [ ${#to_set[@]} -gt 0 ]; then
+    echo "Not $version yet: ${to_set[*]}"
+    if ! confirm "Set the version to $version there and commit it?"; then
+        [ "$(manifest_version)" = "$version" ] || die "stopped: the build takes its version from Manifest.json"
+        die "stopped: README.md would still offer $readme_now"
+    fi
+    for file in "${to_set[@]}"; do
+        # Only the version's text changes: the rest of the file stays as it is.
+        if [ "$file" = Manifest.json ]; then
+            sed -i '' -e "1,/\"version\"/ s/\(\"version\"[[:space:]]*:[[:space:]]*\"\)[^\"]*\"/\1$version\"/" Manifest.json
+            [ "$(manifest_version)" = "$version" ] || die "Manifest.json's version could not be set"
+        else
+            sed -i '' -e "s|releases/download/[0-9][0-9.]*/Maczee-[0-9][0-9.]*[0-9]\.dmg|releases/download/$version/Maczee-$version.dmg|" README.md
+            [ "$(readme_version)" = "$version" ] || die "README.md's download link could not be set"
+        fi
+    done
+    git commit -m "chore: version $version" -- "${to_set[@]}"
 fi
 commit="$(git rev-parse HEAD)"
 

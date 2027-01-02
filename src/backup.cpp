@@ -371,6 +371,68 @@ std::string local(const std::string& s)
     return out;
 }
 
+// ---- A pin's parameters: a text with paths in it, as typed
+//
+// Written to travel as the paths are ("Open in" went to another Mac, a file
+// named in the parameters did not). The home is %HOME% wherever a path
+// starts in the text -- at its start, or after a blank, a quote, '=', ':' or
+// ',' ("--data=/Users/ann/x") -- and ends as a folder's name does: the
+// text's end, a '/', a closing quote. Not before a blank: a folder's name may
+// go on after one ("/Users/ann b"), so "-d /Users/ann -x" stays as typed.
+
+bool text_path_start(const std::string& s, size_t at)
+{
+    if (at == 0)
+        return true;
+    const char c = s[at - 1];
+    return c == ' ' || c == '\t' || c == '"' || c == '\'' || c == '=' || c == ':' || c == ',';
+}
+
+bool text_path_end(const std::string& s, size_t at)
+{
+    return at >= s.size() || s[at] == '/' || s[at] == '"' || s[at] == '\'';
+}
+
+std::string portable_text(std::string s)
+{
+    for (const auto& pl : places())
+    {
+        if (pl.path.empty())
+            continue;
+        size_t i = 0;
+        while (i + pl.path.size() <= s.size())
+        {
+            if (text_path_start(s, i) && strncasecmp(s.c_str() + i, pl.path.c_str(), pl.path.size()) == 0 &&
+                text_path_end(s, i + pl.path.size()))
+            {
+                s.replace(i, pl.path.size(), pl.token);
+                i += pl.token.size();
+            }
+            else
+                ++i;
+        }
+    }
+    return s;
+}
+
+// ...and back on import: %HOME% as this user's, wherever it stands in the
+// text, and nothing else of it touched.
+std::string local_text(std::string s)
+{
+    for (const auto& pl : places())
+    {
+        if (pl.path.empty() || pl.token.empty())
+            continue;
+        size_t i = 0;
+        while ((i = s.find(pl.token, i)) != std::string::npos)
+        {
+            s.replace(i, pl.token.size(), pl.path);
+            i += pl.path.size();
+        }
+    }
+    return s;
+}
+
 // A task button's app key: an AppUserModelID ("aumid:..."), or an exe's path
 // in lower case (tasks.cpp app_of) -- kept so once expanded. Lowered as
 // app_of lowers (towlower, every letter): A to Z alone left a home folder's
@@ -562,7 +624,9 @@ std::string export_to(const std::wstring& path)
         }
         j += firstOpt ? "}" : "\n  }";
     }
-    j += ",\n  \"pinParams\": {";   // a pinned app's Options: its parameters, as typed
+    // A pinned app's Options: its parameters, as typed -- but for the home in
+    // them, written to travel (portable_text).
+    j += ",\n  \"pinParams\": {";
     {
         bool firstOpt = true;
         for (const auto& [path, params] : store::all_pin_params())
@@ -571,7 +635,7 @@ std::string export_to(const std::wstring& path)
             firstOpt = false;
             quote(j, portable(path));
             j += ": ";
-            quote(j, params);
+            quote(j, portable_text(params));
         }
         j += firstOpt ? "}" : "\n  }";
     }
@@ -955,7 +1019,7 @@ std::string import_backup(const Json& root)
         if (const Json* opts = root.get("pinParams"); opts && opts->type == Json::Obj)
             for (const auto& [path, v] : opts->o)
                 if (v.type == Json::Str && !v.s.empty())
-                    params[here(path)] = v.s;
+                    params[here(path)] = portable ? local_text(v.s) : v.s;
         store::set_all_pin_params(params);
     }
     // The launch history: kept as it is when the backup predates it.
