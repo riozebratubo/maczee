@@ -15,14 +15,11 @@ namespace {
 class ClockApi final : public ui::ClockController
 {
 public:
-    int delay(const std::string& pattern, bool seconds) const override { return mz::clock::ms_to_next_tick(pattern, seconds); }
     void wantSeconds(bool on) override { mz::clock::want_seconds(on); }
     std::string format(const std::string& pattern, bool isTime) const override { return mz::clock::format(pattern, isTime); }
     std::string language() const override { return mz::clock::language(); }
-    void openCalendar() override { mz::clock::open_calendar(); }
     std::string longDate() const override { return mz::clock::long_date(); }
     std::string timeWithSeconds() const override { return mz::clock::time_with_seconds(); }
-    void openNotifications() override { mz::clock::open_notifications(); }
     void openDateTimeSettings() override { mz::clock::open_date_time_settings(); }
     std::vector<std::string> languages() const override { return mz::clock::languages(); }
     int currentLanguage() const override { return mz::clock::current_language(); }

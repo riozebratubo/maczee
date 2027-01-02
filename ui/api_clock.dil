@@ -2,9 +2,6 @@
 
 global Clock controller
 {
-    // Maczee's own calendar asked for from the keyboard (Win+N): the bar on
-    // `monitor` (its Screen.name) opens it.
-    signal calendarAsked(monitor: string)
     // Moved at each second's or minute's start by the one clock of the shell
     // (src/clock.cpp), and at once when something the clock or the language
     // shows changed (the input language, the window in front, the system's
@@ -14,20 +11,15 @@ global Clock controller
     // own timer -- each bar's texts read again on every bar's tick -- and the
     // timers ran on while nobody could see the bars, 2026-12-03.)
     readonly property int tick: 0
-    // The milliseconds to the next such start -- a second's when `pattern`
-    // shows seconds ($ss) or `seconds` asks, else a minute's.
-    function delay(pattern: string, seconds: bool) -> int reads()
     // A bar shows seconds now (its calendar open: the time with seconds), or
     // no longer: the clock ticks each second while any bar does.
     function wantSeconds(on: bool)
     function format(pattern: string, isTime: bool) -> string reads(tick)
     function language() -> string reads(tick)
-    function openCalendar()
     // Maczee's own calendar: its heading (Windows' formats), and Windows'
     // own Notification Center from it.
     function longDate() -> string reads(tick)
     function timeWithSeconds() -> string reads(tick)
-    function openNotifications()
     function openDateTimeSettings()
     // The language indicator's menu (Winzee's): the installed layouts, the
     // one in use, a pick switches the window in front.

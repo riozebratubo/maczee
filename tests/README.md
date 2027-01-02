@@ -25,6 +25,7 @@ runs one suite, `-functions` lists the tests.
 | test | what it checks | code under test |
 | --- | --- | --- |
 | `saved_order_test` | a saved order of buttons brought up to what is shown after a drag | `src/saved_order.h` |
+| `ui_scale_test` | the Size setting's value: kept to a step of 5 within its range, the tens of percent it was once stored in read as percent, a value read back unchanged | `src/ui_scale.h` |
 | `split_args_test` | a pin's parameters split into arguments: quotes, backslashes, an empty one | `src/split_args.h` |
 | `fuzzy_test` | the apps menu's search: folding without case, accents or width, the kinds of match and their order, a letter the name lacks, a long query | `src/engine/fuzzy.cpp` |
 

@@ -144,7 +144,7 @@ PinOptionsWindow : Window {
                 visible: opts.askCanTakeParams
                 width: fields.width
                 wrapMode: Text.WordWrap
-                text: dTr("What the app is started with, as on a command line. An app already running is only brought forward: they count the next time it starts.")
+                text: dTr("What the app is started with, as on a command line. An app already running is only brought forward: they count the next time it starts. They are saved as typed, in a backup too: a password here is in that file.")
                 font.pixelSize: Cfg.fontPx - 1
                 color: Theme.onSurfaceVariant
             }

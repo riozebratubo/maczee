@@ -592,9 +592,8 @@ void uninstall()
 
 double dp_points(double dp) { return dp * dil::desktop::desktop_factor(); }
 
-void place_floating_bar(const std::string& screen, double ratio)
+void place_floating_bar(const std::string& screen)
 {
-    (void)ratio;   // the bar's dp in points: dp_points
     if (ui::Cfg::position() != ui::BarPosition::Floating)
     {
         stop_waiting_for(L"maczee bar");
@@ -604,7 +603,7 @@ void place_floating_bar(const std::string& screen, double ratio)
     if (!h)
     {
         // Its window not shown yet (show() makes it in a later frame).
-        when_own_window_shown(L"maczee bar", [screen, ratio](OwnWindow) { place_floating_bar(screen, ratio); });
+        when_own_window_shown(L"maczee bar", [screen](OwnWindow) { place_floating_bar(screen); });
         return;
     }
     stop_waiting_for(L"maczee bar");
@@ -617,9 +616,8 @@ void place_floating_bar(const std::string& screen, double ratio)
     own_window_place(h, at.left, at.top, w, thick);
 }
 
-void move_floating_bar(const std::string& screen, double dx, double dy, double ratio, bool save)
+void move_floating_bar(const std::string& screen, double dx, double dy, bool save)
 {
-    (void)ratio;
     OwnWindow h = bar_window(screen);
     RECT wr{};
     if (!h || ui::Cfg::position() != ui::BarPosition::Floating || !own_window_rect(h, wr))

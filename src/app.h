@@ -44,8 +44,8 @@ void uninstall();
 // place_floating_bar puts it at floatX, floatY (desktop points), floatWidth
 // wide and the bar's thickness tall; move_floating_bar shifts it by (dx, dy)
 // and keeps its place in floatX and floatY.
-void place_floating_bar(const std::string& screen, double ratio);
-void move_floating_bar(const std::string& screen, double dx, double dy, double ratio, bool save);
+void place_floating_bar(const std::string& screen);
+void move_floating_bar(const std::string& screen, double dx, double dy, bool save);
 
 } // namespace app
 } // namespace mz

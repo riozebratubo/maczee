@@ -1640,6 +1640,19 @@ void launch_new(const std::string& key, const std::string& screen)
         bring_forward(key);
         return;
     }
+    // A pinned app's window: another one as its pin starts it, with the pin's
+    // options -- its window's layout, and its parameters should a second copy
+    // of the app be what starts. It started without them: the same app one
+    // way from its pin and another from its button (from Winzee). The pin on
+    // the button's own bar, else on the main screen's.
+    std::string pin = pins::pinned_as(screen, key);
+    if (pin.empty())
+        pin = pins::pinned_as(primary_screen(), key);
+    if (!pin.empty())
+    {
+        pins::launch(pin, screen, store::pin_open_in(pin), store::pin_place(pin), true, store::pin_params(pin));
+        return;
+    }
     std::string path = pins::launch_target(key);
     if (path.empty())
         path = launch_path_of(hwnd_of(key));

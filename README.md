@@ -32,6 +32,7 @@ Get it here: https://github.com/riozebratubo/maczee/releases/download/0.9.3/Macz
 **Pinned apps**
 - Pin apps on the bar and in the apps menu, with a separate list for each screen if you like
 - Pinned groups, with their own order, names and icons
+- Options for each pinned app: its name, the parameters it starts with, and where its window goes
 
 **Apps menu**
 - Opens with a global hotkey of your choice (⌥Space by default), on the screen in front or under the mouse
@@ -82,7 +83,9 @@ Maczee isn't notarized by Apple, so macOS may refuse to open it the first time. 
 
 Paths inside your home folder are saved so another user or Mac finds them in its own, so the file can be shared with others or carried across machines.
 
-**Treat a backup from someone else as you would a program from them:** a pin can start anything, under any name. Before anything is replaced, Maczee shows what the chosen file would do, and what in it to look at before saying yes. Import only files you made yourself or trust.
+**Treat a backup from someone else as you would a program from them:** a pin can start anything, under any name, with any parameters. Before anything is replaced, Maczee shows what the chosen file would do, and what in it to look at before saying yes -- the pins it names itself and the ones it starts with parameters among them. Import only files you made yourself or trust.
+
+**A backup is plain text.** It holds the parameters of your pinned apps exactly as you typed them. If one of them carries a password or a key, so does the file: keep it as you would keep that password. The same parameters are in `maczee.db`.
 
 ## Built with
 

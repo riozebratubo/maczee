@@ -33,6 +33,11 @@ dil_add_test(saved_order_test
     SOURCES  saved_order_test.cpp
     INCLUDES "${MACZEE}")
 
+# The Size setting's value: percent by 5, its old tens (src/ui_scale.h).
+dil_add_test(ui_scale_test
+    SOURCES  ui_scale_test.cpp
+    INCLUDES "${MACZEE}")
+
 # A pin's parameters split as a shell does (src/split_args.h).
 dil_add_test(split_args_test
     SOURCES  split_args_test.cpp

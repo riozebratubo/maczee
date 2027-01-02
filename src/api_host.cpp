@@ -7,7 +7,6 @@
 #include "src/app.h"
 #include "src/apps.h"
 #include "src/mac/system.h"
-#include "dil/runtime/dil_log.h"
 #include "dil/runtime/dil_screen.h"
 
 #include <algorithm>
@@ -27,8 +26,8 @@ public:
     void barsUp(int bars) override { mz::app::bars_up(bars); }
     void rebuildIcons() override { mz::app::rebuild_icons(); }
     void scanForApps() override { mz::apps::scan_disk_for_apps(); }
-    void placeFloatingBar(const std::string& screen, double ratio) override { mz::app::place_floating_bar(screen, ratio); }
-    void moveFloatingBar(const std::string& screen, double dx, double dy, double ratio, bool save) override { mz::app::move_floating_bar(screen, dx, dy, ratio, save); }
+    void placeFloatingBar(const std::string& screen) override { mz::app::place_floating_bar(screen); }
+    void moveFloatingBar(const std::string& screen, double dx, double dy, bool save) override { mz::app::move_floating_bar(screen, dx, dy, save); }
     void darkTitles(bool dark) override { mz::mac::set_app_dark(dark); }
     void toggleDock() override { mz::app::toggle_dock(); }
     void askWindowAccess() override { mz::app::ask_window_access(); }
@@ -45,7 +44,6 @@ public:
         if (std::fabs(next - now) > 0.005f * now)
             dil::screen::set_app_font_scale(next);
     }
-    void logLine(const std::string& text) override { dil::log_info("maczee", "[ui] %s", text.c_str()); }
 };
 
 HostApi g_api;

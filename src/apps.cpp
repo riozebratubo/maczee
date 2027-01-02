@@ -1251,7 +1251,6 @@ void toggle(const std::string& screen)
     g_query.clear();
     g_grid_folder.clear();   // the grid opens at its top
     g_classic_all = false;   // classic: the pins and the most used
-    ui::AppsMenu::set_query("");
     load_launches();   // the counts as they are now (launches since the last opening)
     refresh();
     tell_room();   // before it opens: its size is worked out as it does (appsmenu.dil fitSize)
@@ -1330,7 +1329,14 @@ void activate(const std::string& key)
         refresh();
         return;
     }
-    start_path(rest);
+    // A pin of the menu's own ("p:") whose path a bar's pin gave options:
+    // started as that pin is -- its row shows that pin's name (menu_pin_name),
+    // and started it without its parameters and its window's layout (from
+    // Winzee). Any other row: as Finder opens it.
+    if (key[0] == 'p' && (!store::pin_params(rest).empty() || !store::pin_place(rest).empty()))
+        pins::launch(rest, g_screen, store::pin_open_in(rest), store::pin_place(rest), false, store::pin_params(rest));
+    else
+        start_path(rest);
     close();
 }
 

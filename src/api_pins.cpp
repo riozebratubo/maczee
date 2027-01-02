@@ -15,7 +15,6 @@ namespace {
 class PinsApi final : public ui::PinsController
 {
 public:
-    void launch(const std::string& path, const std::string& screen) override { mz::pins::launch(path, screen); }
     void launchPin(const std::string& path, const std::string& screen) override { mz::pins::launch_pin(path, screen); }
     bool openWith(const std::string& path, const std::string& files, const std::string& screen) override { return mz::pins::open_with(path, files, screen); }
     void pinWindow(const std::string& screen, const std::string& key) override { mz::pins::pin_window(screen, key); }

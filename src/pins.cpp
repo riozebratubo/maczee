@@ -1197,7 +1197,7 @@ void windows_changed()
     refresh_all();
 }
 
-bool is_pinned(const std::string& screen, const std::string& task_key)
+std::string pinned_as(const std::string& screen, const std::string& task_key)
 {
     const HWND hwnd = tasks::window_of(task_key);
     for (const auto& t : store::pins(store::BarPins, list_key(screen)))
@@ -1208,12 +1208,17 @@ bool is_pinned(const std::string& screen, const std::string& task_key)
         {
             for (const auto& c : parse_group(t).children)
                 if (runs_as(c, hwnd))
-                    return true;
+                    return c;
         }
         else if (runs_as(t, hwnd))
-            return true;
+            return t;
     }
-    return false;
+    return {};
+}
+
+bool is_pinned(const std::string& screen, const std::string& task_key)
+{
+    return !pinned_as(screen, task_key).empty();
 }
 
 // ---- What pinning a window saves (the bar's "Pin to taskbar", the apps

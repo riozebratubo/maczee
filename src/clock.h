@@ -44,13 +44,6 @@ void nudge();
 // the bars are out of sight (set_locked). Started by start().
 void want_seconds(bool on);
 
-// The clock's click without useOwnCalendar: Maczee's own calendar all the
-// same (macOS has no calendar of its own to open from an app), asked of the
-// bar under the pointer (Clock.calendarAsked).
-void open_calendar();
-// System Settings' Notifications pane (macOS gives no way to open the
-// Notification Center itself).
-void open_notifications();
 // System Settings' Date & Time pane.
 void open_date_time_settings();
 // Today in the user's long date format ("Wednesday, 25 November 2026"), and

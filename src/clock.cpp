@@ -320,39 +320,6 @@ void start()
 // As last read (nudge): every bar asks at every tick.
 std::string language() { return g_seen_source; }
 
-namespace {
-
-// The screen holding a desktop point (points, top-left of the main screen),
-// as Screen.name has it; the main one's when none does.
-std::string screen_at(double x, double y)
-{
-    HMONITOR at = engine::monitor_at(x, y);
-    if (!at)
-        at = engine::primary_monitor();
-    return at ? store::narrow(engine::monitor_name(at)) : std::string();
-}
-
-} // namespace
-
-// The clock's click without useOwnCalendar (winzee's: Windows' own calendar
-// flyout). macOS has no calendar flyout an app can open, so it is Maczee's
-// own all the same, on the bar that was clicked: the one under the pointer.
-// (calendarAsked("") was asked before: no bar's screen is "", and the click
-// did nothing.)
-void open_calendar()
-{
-    double x = 0, y = 0;
-    mac::pointer_at(x, y);
-    ui::Clock::calendarAsked(screen_at(x, y));
-}
-
-void open_notifications()
-{
-    // macOS has no public way to open the Notification Center: its pane of
-    // System Settings instead.
-    mac::open_url("x-apple.systempreferences:com.apple.Notifications-Settings.extension");
-}
-
 void open_date_time_settings() { mac::open_url("x-apple.systempreferences:com.apple.Date-Time-Settings.extension"); }
 
 std::string long_date() { return cf_format(kCFDateFormatterFullStyle, kCFDateFormatterNoStyle); }
