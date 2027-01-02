@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds Maczee.app with DIL, and the DMG. The DIL checkout: DIL_ROOT, else the dil-root.txt at or
-# above maczee (keep it out of git: it says where DIL is on this machine), as DIL's own scripts look
-# for it.
+# above maczee (keep it out of git: it says where DIL is on this machine), else a dil/ beside maczee
+# or beside a folder above it, as DIL's own scripts look for it.
 #
 #   ./build.sh [--arch universal|arm64|x86_64] [--clean] [--run] [--dmg] [--sign ID [--notarize PROFILE]]
 #
@@ -23,6 +23,14 @@ find_dil() {
             case "$line" in /*) echo "$line" ;; *) echo "$d/$line" ;; esac
             return
         fi
+        [ "$d" = / ] && break
+        d="$(dirname "$d")"
+    done
+    # a checkout at or above this folder, or a dil/ beside one of those (as find-dil.cmake looks)
+    d="$here"
+    while :; do
+        if [ -f "$d/dil-use.cmake" ]; then echo "$d"; return; fi
+        if [ -f "$d/dil/dil-use.cmake" ]; then echo "$d/dil"; return; fi
         [ "$d" = / ] && break
         d="$(dirname "$d")"
     done
